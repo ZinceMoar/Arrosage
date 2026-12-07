@@ -1,0 +1,313 @@
+// Fonctionnement de l'écran : affichage des plantes, formulaire, réglages.
+
+import { TYPES_DE_PLANTES, SAISONS } from "./plantes.js";
+import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte } from "./calcul.js";
+import { creerFichierAgenda } from "./agenda.js";
+
+const CLE = "arrosage-donnees";
+const $ = (id) => document.getElementById(id);
+
+// ---------- Données (enregistrées dans le navigateur de l'appareil) ----------
+
+function charger() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLE));
+    if (d && Array.isArray(d.plantes)) return { hemisphere: "nord", ...d };
+  } catch {}
+  return { plantes: [], hemisphere: "nord" };
+}
+
+let donnees = charger();
+
+function enregistrer() {
+  localStorage.setItem(CLE, JSON.stringify(donnees));
+  preparerNotifications();
+  afficher();
+}
+
+const aujourdhui = () => versTexte(new Date());
+
+// ---------- Affichage ----------
+
+function texteDate(texte) {
+  return depuisTexte(texte).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+}
+
+function texteEcheance(jours) {
+  if (jours < -1) return `En retard de ${-jours} jours`;
+  if (jours === -1) return "En retard d'un jour";
+  if (jours === 0) return "Aujourd'hui";
+  if (jours === 1) return "Demain";
+  return `Dans ${jours} jours`;
+}
+
+function frequence(plante, saison) {
+  const n = intervalle(plante, saison);
+  return n === 1 ? "tous les jours" : `tous les ${n} jours`;
+}
+
+function carte({ plante, prochaine, joursRestants }, saison) {
+  const li = document.createElement("li");
+  li.className = "carte" + (joursRestants < 0 ? " retard" : "");
+
+  const emoji = document.createElement("span");
+  emoji.className = "emoji";
+  emoji.textContent = typeDe(plante).emoji;
+
+  const infos = document.createElement("button");
+  infos.className = "infos";
+  infos.title = "Modifier";
+  const nom = document.createElement("strong");
+  nom.textContent = plante.nom;
+  const detail = document.createElement("small");
+  detail.textContent = `${texteEcheance(joursRestants)} · ${frequence(plante, saison)}`;
+  if (joursRestants > 1) detail.textContent += ` (${texteDate(prochaine)})`;
+  infos.append(nom, detail);
+  infos.addEventListener("click", () => ouvrirFormulaire(plante));
+
+  const arroser = document.createElement("button");
+  arroser.className = "bouton arroser";
+  arroser.textContent = "💧 Arrosée";
+  arroser.addEventListener("click", () => marquerArrosee(plante));
+
+  li.append(emoji, infos, arroser);
+  return li;
+}
+
+function afficher() {
+  const jour = aujourdhui();
+  const saison = saisonDe(jour, donnees.hemisphere);
+  $("saison").textContent = `${SAISONS[saison].emoji} ${SAISONS[saison].nom} · ${texteDate(jour)}`;
+
+  const liste = planning(donnees.plantes, jour, donnees.hemisphere);
+  const aFaire = liste.filter((e) => e.joursRestants <= 0);
+  const plusTard = liste.filter((e) => e.joursRestants > 0);
+
+  $("liste-aujourdhui").replaceChildren(...aFaire.map((e) => carte(e, saison)));
+  $("liste-plus-tard").replaceChildren(...plusTard.map((e) => carte(e, saison)));
+  $("rien-aujourdhui").hidden = aFaire.length > 0 || donnees.plantes.length === 0;
+  $("aucune-plante").hidden = donnees.plantes.length > 0;
+
+  document.querySelectorAll('input[name="hemisphere"]').forEach((r) => (r.checked = r.value === donnees.hemisphere));
+  document.title = aFaire.length ? `(${aFaire.length}) Arrosage` : "Arrosage";
+  if ("setAppBadge" in navigator) {
+    (aFaire.length ? navigator.setAppBadge(aFaire.length) : navigator.clearAppBadge()).catch(() => {});
+  }
+}
+
+let dernierMessage;
+function message(texte, annuler) {
+  const zone = $("message");
+  zone.replaceChildren(texte);
+  if (annuler) {
+    const b = document.createElement("button");
+    b.className = "lien";
+    b.textContent = "Annuler";
+    b.addEventListener("click", () => { annuler(); zone.hidden = true; });
+    zone.append(" ", b);
+  }
+  zone.hidden = false;
+  clearTimeout(dernierMessage);
+  dernierMessage = setTimeout(() => (zone.hidden = true), 6000);
+}
+
+// ---------- Actions ----------
+
+function marquerArrosee(plante) {
+  const avant = plante.dernierArrosage;
+  plante.dernierArrosage = aujourdhui();
+  enregistrer();
+  message(`${plante.nom} : arrosée ✓`, () => { plante.dernierArrosage = avant; enregistrer(); });
+}
+
+// ---------- Formulaire d'ajout / modification ----------
+
+const formulaire = $("formulaire-plante");
+const fenetre = $("fenetre-plante");
+let planteEnCours = null;
+
+for (const t of TYPES_DE_PLANTES) {
+  const option = document.createElement("option");
+  option.value = t.id;
+  option.textContent = `${t.emoji} ${t.nom}`;
+  $("choix-type").append(option);
+}
+
+function majDetailType() {
+  const t = TYPES_DE_PLANTES.find((x) => x.id === formulaire.type.value);
+  const j = t.jours;
+  $("detail-type").textContent =
+    `Arrosage conseillé : printemps tous les ${j.printemps} j, été ${j.ete} j, automne ${j.automne} j, hiver ${j.hiver} j.`;
+  $("zone-perso").hidden = !formulaire.perso.checked;
+  formulaire.joursPerso.required = formulaire.perso.checked;
+}
+formulaire.type.addEventListener("change", majDetailType);
+formulaire.perso.addEventListener("change", majDetailType);
+
+function ouvrirFormulaire(plante = null) {
+  planteEnCours = plante;
+  formulaire.reset();
+  $("titre-formulaire").textContent = plante ? "Modifier la plante" : "Nouvelle plante";
+  $("bouton-supprimer").hidden = !plante;
+  formulaire.nom.value = plante?.nom ?? "";
+  formulaire.type.value = plante?.type ?? TYPES_DE_PLANTES[0].id;
+  formulaire.perso.checked = Boolean(plante?.joursPerso);
+  formulaire.joursPerso.value = plante?.joursPerso ?? "";
+  formulaire.dernierArrosage.value = plante?.dernierArrosage ?? aujourdhui();
+  formulaire.dernierArrosage.max = aujourdhui();
+  majDetailType();
+  fenetre.showModal();
+}
+
+formulaire.addEventListener("submit", () => {
+  const valeurs = {
+    nom: formulaire.nom.value.trim(),
+    type: formulaire.type.value,
+    joursPerso: formulaire.perso.checked ? Number(formulaire.joursPerso.value) : null,
+    dernierArrosage: formulaire.dernierArrosage.value || aujourdhui(),
+  };
+  if (planteEnCours) {
+    Object.assign(planteEnCours, valeurs);
+    message(`${valeurs.nom} : modifiée ✓`);
+  } else {
+    donnees.plantes.push({ id: crypto.randomUUID?.() ?? String(Date.now()), ...valeurs });
+    message(`${valeurs.nom} : ajoutée ✓`);
+  }
+  enregistrer();
+});
+
+$("bouton-annuler").addEventListener("click", () => fenetre.close());
+$("bouton-ajouter").addEventListener("click", () => ouvrirFormulaire());
+$("bouton-supprimer").addEventListener("click", () => {
+  const plante = planteEnCours;
+  const position = donnees.plantes.indexOf(plante);
+  donnees.plantes.splice(position, 1);
+  fenetre.close();
+  enregistrer();
+  message(`${plante.nom} : supprimée`, () => { donnees.plantes.splice(position, 0, plante); enregistrer(); });
+});
+
+// ---------- Réglages ----------
+
+document.querySelectorAll('input[name="hemisphere"]').forEach((r) =>
+  r.addEventListener("change", () => { donnees.hemisphere = r.value; enregistrer(); })
+);
+
+function telecharger(contenu, nomFichier, type) {
+  const lien = document.createElement("a");
+  lien.href = URL.createObjectURL(new Blob([contenu], { type }));
+  lien.download = nomFichier;
+  lien.click();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
+}
+
+$("bouton-agenda").addEventListener("click", () => {
+  if (!donnees.plantes.length) return message("Ajoutez d'abord une plante.");
+  const jours = previsions(donnees.plantes, aujourdhui(), donnees.hemisphere, 90);
+  telecharger(creerFichierAgenda(jours), "rappels-arrosage.ics", "text/calendar");
+  message("Fichier téléchargé : ouvrez-le pour l'ajouter à votre agenda.");
+});
+
+$("bouton-sauvegarder").addEventListener("click", () => {
+  telecharger(JSON.stringify(donnees, null, 2), `plantes-${aujourdhui()}.json`, "application/json");
+});
+
+$("fichier-restaurer").addEventListener("change", async (e) => {
+  const fichier = e.target.files[0];
+  if (!fichier) return;
+  try {
+    const d = JSON.parse(await fichier.text());
+    if (!Array.isArray(d.plantes)) throw new Error();
+    donnees = { hemisphere: "nord", ...d };
+    enregistrer();
+    message(`${d.plantes.length} plante(s) restaurée(s) ✓`);
+  } catch {
+    message("Ce fichier n'est pas une sauvegarde valide.");
+  }
+  e.target.value = "";
+});
+
+// ---------- Notifications ----------
+// Le « service worker » (sw.js) tourne en arrière-plan. On lui laisse la liste des jours
+// d'arrosage prévus : quand le téléphone le réveille, il regarde s'il y a des plantes à arroser.
+
+let enregistrementSW = null;
+
+async function preparerNotifications() {
+  if (!("caches" in window)) return;
+  const jours = previsions(donnees.plantes, aujourdhui(), donnees.hemisphere, 60);
+  const cache = await caches.open("arrosage-rappels");
+  await cache.put("rappels.json", new Response(JSON.stringify(Object.fromEntries(jours))));
+}
+
+function majEtatNotifications(texte) {
+  const ok = "Notification" in window && Notification.permission === "granted";
+  $("bouton-notifications").hidden = ok || !("Notification" in window);
+  $("etat-notifications").textContent = texte ??
+    (!("Notification" in window)
+      ? "Ce navigateur ne gère pas les notifications. Sur iPhone, ajoutez d'abord l'appli à l'écran d'accueil."
+      : ok ? "Notifications activées ✓" : Notification.permission === "denied"
+        ? "Notifications bloquées : autorisez-les dans les réglages du navigateur." : "");
+}
+
+async function activerRappelsArrierePlan() {
+  if (!enregistrementSW || !("periodicSync" in enregistrementSW)) return false;
+  try {
+    await enregistrementSW.periodicSync.register("rappel-arrosage", { minInterval: 12 * 60 * 60 * 1000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+$("bouton-notifications").addEventListener("click", async () => {
+  const reponse = await Notification.requestPermission();
+  majEtatNotifications();
+  if (reponse === "granted") {
+    await preparerNotifications();
+    const arrierePlan = await activerRappelsArrierePlan();
+    enregistrementSW?.showNotification("Arrosage 💧", {
+      body: "Les notifications sont activées.",
+      icon: "icones/icone-192.png",
+    });
+    if (!arrierePlan) {
+      majEtatNotifications("Notifications activées ✓ Sur cet appareil, elles s'afficheront surtout à l'ouverture de l'appli : ajoutez aussi les rappels à votre agenda.");
+    }
+  }
+});
+
+// Quand on ouvre l'appli (ou qu'on y revient), on prévient s'il y a des plantes en retard non signalées.
+async function notifierSiBesoin() {
+  if (!enregistrementSW || !("Notification" in window) || Notification.permission !== "granted") return;
+  const jour = aujourdhui();
+  if (localStorage.getItem("arrosage-derniere-notif") === jour) return;
+  const aFaire = planning(donnees.plantes, jour, donnees.hemisphere).filter((e) => e.joursRestants <= 0);
+  if (!aFaire.length || document.visibilityState === "visible") return;
+  localStorage.setItem("arrosage-derniere-notif", jour);
+  enregistrementSW.showNotification("Vos plantes ont soif 💧", {
+    body: aFaire.map((e) => e.plante.nom).join(", "),
+    icon: "icones/icone-192.png",
+    tag: "arrosage",
+  });
+}
+
+// ---------- Démarrage ----------
+
+afficher();
+majEtatNotifications();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then(async () => {
+    enregistrementSW = await navigator.serviceWorker.ready;
+    preparerNotifications();
+    if ("Notification" in window && Notification.permission === "granted") activerRappelsArrierePlan();
+  }).catch(() => {});
+}
+
+// Si l'appli reste ouverte, on met l'écran à jour au changement de jour.
+let jourAffiche = aujourdhui();
+setInterval(() => {
+  if (aujourdhui() !== jourAffiche) { jourAffiche = aujourdhui(); afficher(); preparerNotifications(); }
+  notifierSiBesoin();
+}, 60 * 1000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") afficher(); });

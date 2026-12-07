@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Arrosage</title>
+  <meta name="description" content="Mes rappels d'arrosage selon la saison et le type de plante">
+  <meta name="theme-color" content="#2f7d4f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icones/icone-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Arrosage">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>💧 Arrosage</h1>
+    <p id="saison" class="saison"></p>
+  </header>
+
+  <main>
+    <section>
+      <h2>À arroser aujourd'hui</h2>
+      <ul id="liste-aujourdhui" class="liste"></ul>
+      <p id="rien-aujourdhui" class="vide" hidden>Rien à arroser aujourd'hui 🎉</p>
+    </section>
+
+    <section>
+      <h2>Prochainement</h2>
+      <ul id="liste-plus-tard" class="liste"></ul>
+      <p id="aucune-plante" class="vide" hidden>Aucune plante pour l'instant. Ajoutez-en une avec le bouton ci-dessous.</p>
+    </section>
+
+    <button id="bouton-ajouter" class="bouton principal large">＋ Ajouter une plante</button>
+
+    <details class="reglages">
+      <summary>⚙️ Rappels et réglages</summary>
+
+      <h3>Notifications</h3>
+      <p class="aide">Une notification s'affiche quand des plantes ont soif. Selon le téléphone, elle n'arrive parfois qu'à l'ouverture de l'appli : pour des rappels garantis, utilisez aussi l'agenda ci-dessous.</p>
+      <button id="bouton-notifications" class="bouton">Activer les notifications</button>
+      <p id="etat-notifications" class="aide"></p>
+
+      <h3>Rappels dans mon agenda</h3>
+      <p class="aide">Télécharge un fichier à ouvrir sur le téléphone : il ajoute à votre agenda un rappel à 9 h chaque jour d'arrosage, pour les 3 prochains mois. À refaire si vous ajoutez des plantes.</p>
+      <button id="bouton-agenda" class="bouton">📅 Ajouter les rappels à mon agenda</button>
+
+      <h3>Hémisphère</h3>
+      <label class="choix"><input type="radio" name="hemisphere" value="nord"> Nord (France, Europe…)</label>
+      <label class="choix"><input type="radio" name="hemisphere" value="sud"> Sud (Réunion, Australie…)</label>
+
+      <h3>Sauvegarde</h3>
+      <p class="aide">Vos plantes sont enregistrées uniquement sur cet appareil. Pensez à faire une sauvegarde de temps en temps.</p>
+      <button id="bouton-sauvegarder" class="bouton">Sauvegarder mes plantes</button>
+      <label class="bouton">Restaurer une sauvegarde<input id="fichier-restaurer" type="file" accept="application/json,.json" hidden></label>
+    </details>
+  </main>
+
+  <dialog id="fenetre-plante">
+    <form id="formulaire-plante" method="dialog">
+      <h2 id="titre-formulaire">Nouvelle plante</h2>
+
+      <label>Nom de la plante
+        <input name="nom" required maxlength="60" placeholder="Ex. : Monstera du salon">
+      </label>
+
+      <label>Type de plante
+        <select name="type" id="choix-type"></select>
+      </label>
+      <p id="detail-type" class="aide"></p>
+
+      <label class="choix"><input type="checkbox" name="perso" id="case-perso"> Choisir moi-même la fréquence</label>
+      <label id="zone-perso" hidden>Arroser tous les
+        <span class="ligne"><input name="joursPerso" type="number" min="1" max="365" inputmode="numeric"> jours (toute l'année)</span>
+      </label>
+
+      <label>Dernier arrosage
+        <input name="dernierArrosage" type="date" required>
+      </label>
+
+      <div class="actions">
+        <button type="button" id="bouton-supprimer" class="bouton danger" hidden>Supprimer</button>
+        <span class="espace"></span>
+        <button type="button" id="bouton-annuler" class="bouton">Annuler</button>
+        <button type="submit" class="bouton principal">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="message" class="message" role="status" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

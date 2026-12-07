@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#2f7d4f"/>
+  <path d="M256 92c-60 82-124 160-124 232a124 124 0 0 0 248 0c0-72-64-150-124-232z" fill="#e6f4ff"/>
+  <path d="M256 400c-8-40-6-86 22-122m-22 64c-24-16-44-38-52-66" fill="none" stroke="#2f7d4f" stroke-width="16" stroke-linecap="round"/>
+  <ellipse cx="300" cy="262" rx="38" ry="20" transform="rotate(-38 300 262)" fill="#4caf6e"/>
+  <ellipse cx="196" cy="262" rx="34" ry="18" transform="rotate(40 196 262)" fill="#4caf6e"/>
+</svg>
