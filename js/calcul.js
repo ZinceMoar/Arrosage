@@ -1,7 +1,7 @@
 // Calculs de dates : saison du jour, prochain arrosage, plantes à arroser.
 // Les dates sont gérées au format « AAAA-MM-JJ » (ex. 2026-12-07) pour éviter les soucis d'heure.
 
-import { TYPES_DE_PLANTES, METEO, LIEUX, EXPOSITIONS, CULTURE, CULTURES, TAILLES_POT, MATIERES_POT } from "./plantes.js";
+import { TYPES_DE_PLANTES, METEO, LIEUX, EXPOSITIONS, CULTURE, CULTURES, TAILLES_POT, MATIERES_POT, APPRENTISSAGE } from "./plantes.js";
 
 const UN_JOUR = 24 * 60 * 60 * 1000;
 
@@ -45,11 +45,16 @@ export function typeDe(plante) {
 }
 
 // Nombre de jours entre deux arrosages pour cette plante, à cette saison.
-// La fréquence choisie à la main est gardée telle quelle ; sinon on ajuste selon le pot ou la pleine terre.
-export function intervalle(plante, saison) {
+// La fréquence choisie à la main est gardée telle quelle ; sinon on ajuste selon le pot ou la pleine terre,
+// puis selon ce que l'appli a appris de cette plante (voir « Apprentissage » plus bas).
+export function intervalle(plante, saison, hemisphere = "nord") {
   if (plante.joursPerso) return plante.joursPerso;
-  const jours = typeDe(plante).jours[saison];
-  return Math.max(1, Math.round(jours * facteurCulture(plante)));
+  return Math.max(1, Math.round(intervalleDeBase(plante, saison) * facteurAppris(plante, hemisphere)));
+}
+
+// Nombre de jours (non arrondi) selon le type, la saison et le pot, sans l'apprentissage.
+function intervalleDeBase(plante, saison) {
+  return typeDe(plante).jours[saison] * facteurCulture(plante);
 }
 
 // Combien de fois plus (ou moins) de jours entre deux arrosages, par rapport aux repères du type.
@@ -103,9 +108,12 @@ export function expositionDe(plante) {
 //     et pour un pot dehors, plus haut en pleine terre).
 // Renvoie { date, raisons } où raisons est une liste de { type: "pluie" | "chaleur", ... }.
 export function prochainDetaille(plante, aujourdhui, hemisphere, meteo) {
-  const n = intervalle(plante, saisonDe(aujourdhui, hemisphere));
+  const n = intervalle(plante, saisonDe(aujourdhui, hemisphere), hemisphere);
   let date = ajouterJours(plante.dernierArrosage, n);
   const raisons = [];
+  // Arrosage repoussé à la main (terre encore humide) : la date choisie l'emporte sur tout le reste.
+  const report = reportDe(plante);
+  if (report) return { date: report, raisons: [{ type: "report" }] };
   const jours = meteo?.jours;
   if (!jours) return { date, raisons };
   const lieu = lieuDe(plante);
@@ -173,7 +181,7 @@ export function previsions(plantes, aujourdhui, hemisphere, nombreDeJours = 365,
     while (date <= fin) {
       if (!parJour.has(date)) parJour.set(date, []);
       parJour.get(date).push(p.nom);
-      date = ajouterJours(date, intervalle(p, saisonDe(date, hemisphere)));
+      date = ajouterJours(date, intervalle(p, saisonDe(date, hemisphere), hemisphere));
     }
   }
   return [...parJour.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
@@ -203,4 +211,68 @@ export function historiqueApres(plante, nouvelleDate) {
   const ancienne = plante.dernierArrosage;
   if (ancienne && nouvelleDate < ancienne) return trierHistorique([...dates.filter((d) => d !== ancienne), nouvelleDate]);
   return trierHistorique([...dates, nouvelleDate]);
+}
+
+// ---------- Repousser un arrosage (terre encore humide) ----------
+// plante.report = { de: date du dernier arrosage, au: nouvelle date prévue }.
+// Il ne vaut que tant qu'on n'a pas arrosé de nouveau (sinon il est ignoré).
+
+export function reportDe(plante) {
+  const r = plante.report;
+  if (r && typeof r === "object" && r.de === plante.dernierArrosage && typeof r.au === "string" && r.au > plante.dernierArrosage) return r.au;
+  return null;
+}
+
+// Nouvelle date après avoir repoussé de « jours » jours : à partir de la date prévue
+// (ou d'aujourd'hui si la plante est déjà en retard).
+export function dateRepoussee(plante, jours, aujourdhui, hemisphere, meteo) {
+  const prevue = prochainArrosage(plante, aujourdhui, hemisphere, meteo);
+  return ajouterJours(prevue > aujourdhui ? prevue : aujourdhui, jours);
+}
+
+// Ce qui change dans une plante quand on l'arrose ce jour-là : historique mis à jour,
+// report effacé, et si l'arrosage avait été repoussé, on le note pour l'apprentissage.
+export function apresArrosage(plante, date) {
+  const historique = historiqueApres(plante, date);
+  const repousse = reportDe(plante) !== null && date > plante.dernierArrosage;
+  const repousses = new Set(Array.isArray(plante.repousses) ? plante.repousses : []);
+  if (repousse) repousses.add(date);
+  return {
+    dernierArrosage: date,
+    historique,
+    report: null,
+    repousses: [...repousses].filter((d) => historique.includes(d)).sort().reverse(),
+  };
+}
+
+// ---------- Apprentissage ----------
+// L'appli regarde l'historique de la plante, du plus ancien au plus récent arrosage,
+// et compare chaque écart au nombre de jours conseillé pour son type, sa saison et son pot :
+//   - arrosage repoussé à la main : la plante a pu attendre plus longtemps, on en tient compte ;
+//   - arrosage fait en avance (2 jours ou plus) : la plante avait peut-être soif plus tôt, on revient
+//     un peu vers la normale ;
+//   - arrosage à l'heure ou en retard sans avoir repoussé : on considère que c'est un oubli,
+//     ça ne change rien.
+// Le résultat est un coefficient (1 = comme conseillé, 1,5 = moitié plus de jours), compris entre
+// APPRENTISSAGE.min et APPRENTISSAGE.max. Il ne s'applique pas si on a choisi « Tous les X jours ».
+
+export function facteurAppris(plante, hemisphere = "nord") {
+  const repousses = Array.isArray(plante.repousses) ? plante.repousses : [];
+  if (!repousses.length) return 1;
+  const dates = historiqueDe(plante).slice().reverse(); // du plus ancien au plus récent
+  let f = 1;
+  for (let i = 1; i < dates.length; i++) {
+    const avant = dates[i - 1];
+    const base = intervalleDeBase(plante, saisonDe(avant, hemisphere));
+    const prevu = Math.max(1, Math.round(base * f));
+    const ecart = ecartEnJours(avant, dates[i]);
+    // Un arrosage en avance compte moitié moins (on arrose parfois tout le monde le même jour).
+    let poids;
+    if (repousses.includes(dates[i])) poids = APPRENTISSAGE.poids;
+    else if (ecart <= prevu - 2) poids = APPRENTISSAGE.poids / 2;
+    else continue;
+    f = f * (1 - poids) + (ecart / base) * poids;
+    f = Math.min(APPRENTISSAGE.max, Math.max(APPRENTISSAGE.min, f));
+  }
+  return f;
 }

@@ -2,7 +2,7 @@
 
 import { TYPES_DE_PLANTES, SAISONS } from "./plantes.js";
 import { chercher, reconnaitre } from "./catalogue.js";
-import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, cultureDe, ajouterJours, ecartEnJours, historiqueDe, historiqueApres } from "./calcul.js";
+import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, cultureDe, ajouterJours, ecartEnJours, historiqueDe, apresArrosage, dateRepoussee, reportDe, facteurAppris } from "./calcul.js";
 import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
 import { creerFichierAgenda } from "./agenda.js";
 import { creerExport, lireFichier, FichierInvalide } from "./sauvegarde.js";
@@ -87,6 +87,7 @@ function resumeMeteo() {
 
 // Explique en une phrase pourquoi la météo a changé la date d'arrosage.
 function texteRaisons(raisons) {
+  if (raisons.some((r) => r.type === "report")) return "⏳ repoussé par vous";
   const pluie = raisons.find((r) => r.type === "pluie");
   const chaleur = raisons.find((r) => r.type === "chaleur");
   let textePluie = "";
@@ -116,7 +117,7 @@ function texteEcheance(jours) {
 }
 
 function frequence(plante, saison) {
-  const n = intervalle(plante, saison);
+  const n = intervalle(plante, saison, donnees.hemisphere);
   return n === 1 ? "tous les jours" : `tous les ${n} jours`;
 }
 
@@ -156,7 +157,18 @@ function carte({ plante, prochaine, joursRestants, raisons }, saison) {
   arroser.textContent = "💧 Arrosée";
   arroser.addEventListener("click", () => marquerArrosee(plante));
 
-  li.append(emoji, infos, arroser);
+  const plusTard = document.createElement("button");
+  plusTard.className = "bouton plus-tard";
+  plusTard.textContent = "⏳";
+  plusTard.title = "Terre encore humide ? Repousser l'arrosage";
+  plusTard.setAttribute("aria-label", `Repousser l'arrosage de ${plante.nom}`);
+  plusTard.addEventListener("click", () => ouvrirReport(plante));
+
+  const boutons = document.createElement("div");
+  boutons.className = "boutons-carte";
+  boutons.append(arroser, plusTard);
+
+  li.append(emoji, infos, boutons);
   return li;
 }
 
@@ -204,12 +216,47 @@ function message(texte, annuler) {
 
 // ---------- Actions ----------
 
+function etatArrosage(plante) {
+  return { dernierArrosage: plante.dernierArrosage, historique: plante.historique, report: plante.report, repousses: plante.repousses };
+}
+
 function marquerArrosee(plante) {
-  const avant = { dernierArrosage: plante.dernierArrosage, historique: plante.historique };
-  plante.historique = historiqueApres(plante, aujourdhui());
-  plante.dernierArrosage = aujourdhui();
+  const avant = etatArrosage(plante);
+  const saison = saisonDe(aujourdhui(), donnees.hemisphere);
+  const ancienne = intervalle(plante, saison, donnees.hemisphere);
+  Object.assign(plante, apresArrosage(plante, aujourdhui()));
+  const nouvelle = intervalle(plante, saison, donnees.hemisphere);
   enregistrer();
-  message(`${plante.nom} : arrosée ✓`, () => { Object.assign(plante, avant); enregistrer(); });
+  const appris = nouvelle > ancienne ? ` L'appli a noté qu'elle peut attendre plus longtemps : ${frequence(plante, saison)} 📈` : "";
+  message(`${plante.nom} : arrosée ✓${appris}`, () => { Object.assign(plante, avant); enregistrer(); });
+}
+
+// ---------- Repousser l'arrosage (terre encore humide) ----------
+
+const fenetreReport = $("fenetre-report");
+let planteDuReport = null;
+
+function ouvrirReport(plante) {
+  planteDuReport = plante;
+  $("titre-report").textContent = `⏳ ${plante.nom}`;
+  const jour = aujourdhui();
+  for (const b of fenetreReport.querySelectorAll("[data-jours]")) {
+    const nouvelle = dateRepoussee(plante, Number(b.dataset.jours), jour, donnees.hemisphere, meteo());
+    b.querySelector("small").textContent = texteDate(nouvelle);
+  }
+  fenetreReport.showModal();
+}
+
+for (const b of fenetreReport.querySelectorAll("[data-jours]")) {
+  b.addEventListener("click", () => {
+    const plante = planteDuReport;
+    const jours = Number(b.dataset.jours);
+    const avant = etatArrosage(plante);
+    plante.report = { de: plante.dernierArrosage, au: dateRepoussee(plante, jours, aujourdhui(), donnees.hemisphere, meteo()) };
+    fenetreReport.close();
+    enregistrer();
+    message(`${plante.nom} : arrosage repoussé au ${texteDate(plante.report.au)} ⏳`, () => { Object.assign(plante, avant); enregistrer(); });
+  });
 }
 
 // ---------- Menu d'une plante : modifier ou voir l'historique ----------
@@ -239,12 +286,24 @@ function ouvrirHistorique(plante) {
   $("resume-historique").textContent = dates.length > 1
     ? `${dates.length} arrosages enregistrés.`
     : "Un seul arrosage enregistré pour l'instant.";
+  // Ce que l'appli a appris de cette plante (arrosages repoussés).
+  const saison = saisonDe(jour, donnees.hemisphere);
+  const avec = intervalle(plante, saison, donnees.hemisphere);
+  const sans = intervalle({ ...plante, repousses: [] }, saison, donnees.hemisphere);
+  const appris = !plante.joursPerso && avec !== sans;
+  $("zone-appris").hidden = !appris;
+  if (appris) {
+    $("texte-appris").textContent = `📈 D'après vos arrosages repoussés, cette plante peut attendre plus longtemps : ` +
+      `en ${SAISONS[saison].nom.toLowerCase()}, tous les ${avec} jours au lieu de ${sans}.`;
+  }
+  const reperes = new Set(plante.repousses ?? []);
   $("liste-historique").replaceChildren(...dates.map((d, i) => {
     const li = document.createElement("li");
     const date = document.createElement("strong");
     date.textContent = depuisTexte(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const detail = document.createElement("small");
     detail.textContent = texteIlYA(ecartEnJours(d, jour));
+    if (reperes.has(d)) detail.textContent += " · ⏳ repoussé";
     const precedente = dates[i + 1];
     if (precedente) {
       const ecart = ecartEnJours(precedente, d);
@@ -255,6 +314,15 @@ function ouvrirHistorique(plante) {
   }));
   $("fenetre-historique").showModal();
 }
+
+$("bouton-oublier").addEventListener("click", () => {
+  const plante = planteDuMenu;
+  const avant = plante.repousses;
+  plante.repousses = [];
+  $("fenetre-historique").close();
+  enregistrer();
+  message(`${plante.nom} : retour aux jours conseillés ✓`, () => { plante.repousses = avant; enregistrer(); });
+});
 
 // ---------- Formulaire d'ajout / modification ----------
 
@@ -289,6 +357,10 @@ function planteDuFormulaire() {
     taillePot: formulaire.taillePot.value,
     matierePot: formulaire.matierePot.value,
     trouPot: formulaire.trouPot.checked,
+    // Pour une plante déjà enregistrée, on garde ce que l'appli a appris d'elle.
+    dernierArrosage: planteEnCours?.dernierArrosage,
+    historique: planteEnCours?.historique,
+    repousses: planteEnCours?.repousses,
   };
 }
 
@@ -302,7 +374,7 @@ function majCulture() {
   $("conseil-trou").hidden = culture !== "pot" || formulaire.trouPot.checked;
   $("aide-culture").hidden = dedans;
   const saison = saisonDe(aujourdhui(), donnees.hemisphere);
-  const n = intervalle(p, saison);
+  const n = intervalle(p, saison, donnees.hemisphere);
   const base = typeDe(p).jours[saison];
   const zone = $("frequence-ajustee");
   zone.hidden = Boolean(p.joursPerso) || n === base;
@@ -421,8 +493,8 @@ formulaire.addEventListener("submit", () => {
     lieu: lieuDe({ type: formulaire.type.value, lieu: formulaire.lieu.value }),
     soleil: expositionDe({ soleil: formulaire.soleil.value }),
     ...cultureDe(planteDuFormulaire()),
-    dernierArrosage,
-    historique: historiqueApres(planteEnCours ?? { dernierArrosage }, dernierArrosage),
+    // Date du dernier arrosage changée : comme un arrosage (ou une correction) ; sinon rien ne change.
+    ...(planteEnCours?.dernierArrosage === dernierArrosage ? {} : apresArrosage(planteEnCours ?? { dernierArrosage }, dernierArrosage)),
   };
   if (planteEnCours) {
     Object.assign(planteEnCours, valeurs);
