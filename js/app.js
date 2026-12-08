@@ -3,6 +3,7 @@
 import { TYPES_DE_PLANTES, SAISONS } from "./plantes.js";
 import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte } from "./calcul.js";
 import { creerFichierAgenda } from "./agenda.js";
+import { creerExport, lireFichier, FichierInvalide } from "./sauvegarde.js";
 
 const CLE = "arrosage-donnees";
 const $ = (id) => document.getElementById(id);
@@ -208,23 +209,67 @@ $("bouton-agenda").addEventListener("click", () => {
   message("Fichier téléchargé : ouvrez-le pour l'ajouter à votre agenda.");
 });
 
-$("bouton-sauvegarder").addEventListener("click", () => {
-  telecharger(JSON.stringify(donnees, null, 2), `plantes-${aujourdhui()}.json`, "application/json");
+// ---------- Export / import de la liste des plantes ----------
+
+const nomExport = () => `mes-plantes-${aujourdhui()}.json`;
+const pluriel = (n) => (n > 1 ? `${n} plantes` : `${n} plante`);
+
+$("bouton-exporter").addEventListener("click", () => {
+  if (!donnees.plantes.length) return message("Aucune plante à exporter pour l'instant.");
+  telecharger(creerExport(donnees), nomExport(), "application/json");
+  message(`Fichier « ${nomExport()} » enregistré dans vos téléchargements ✓`);
 });
 
-$("fichier-restaurer").addEventListener("change", async (e) => {
-  const fichier = e.target.files[0];
-  if (!fichier) return;
+// Sur Android, on peut envoyer le fichier directement vers Drive, Gmail, WhatsApp…
+function fichierExport() {
+  return new File([creerExport(donnees)], nomExport(), { type: "application/json" });
+}
+try {
+  $("bouton-partager").hidden = !(navigator.canShare && navigator.canShare({ files: [fichierExport()] }));
+} catch {}
+$("bouton-partager").addEventListener("click", async () => {
+  if (!donnees.plantes.length) return message("Aucune plante à exporter pour l'instant.");
   try {
-    const d = JSON.parse(await fichier.text());
-    if (!Array.isArray(d.plantes)) throw new Error();
-    donnees = { hemisphere: "nord", ...d };
-    enregistrer();
-    message(`${d.plantes.length} plante(s) restaurée(s) ✓`);
-  } catch {
-    message("Ce fichier n'est pas une sauvegarde valide.");
+    await navigator.share({ files: [fichierExport()], title: "Mes plantes (Arrosage)" });
+  } catch (erreur) {
+    if (erreur.name !== "AbortError") message("L'envoi n'a pas marché : utilisez plutôt « Exporter mes plantes ».");
   }
+});
+
+// Affiche la fenêtre de confirmation et attend la réponse (true = remplacer).
+function confirmerImport(nouvelles) {
+  const fenetreImport = $("fenetre-import");
+  const actuelles = donnees.plantes.length;
+  $("texte-import").textContent = `Le fichier contient ${pluriel(nouvelles.length)}` +
+    (actuelles ? `. Elles vont remplacer vos ${pluriel(actuelles)} actuelle${actuelles > 1 ? "s" : ""}.` : ".");
+  $("liste-import").replaceChildren(...nouvelles.map((p) => {
+    const li = document.createElement("li");
+    li.textContent = p.nom;
+    return li;
+  }));
+  $("aide-import").hidden = actuelles === 0;
+  fenetreImport.returnValue = "";
+  fenetreImport.showModal();
+  return new Promise((ok) => fenetreImport.addEventListener("close", () => ok(fenetreImport.returnValue === "oui"), { once: true }));
+}
+
+$("fichier-importer").addEventListener("change", async (e) => {
+  const fichier = e.target.files[0];
   e.target.value = "";
+  if (!fichier) return;
+  let lu;
+  try {
+    lu = await lireFichier(fichier, aujourdhui());
+  } catch (erreur) {
+    return message((erreur instanceof FichierInvalide ? erreur.message : "Impossible de lire ce fichier.") + " Vos plantes n'ont pas changé.");
+  }
+  if (!lu.plantes.length) return message("Ce fichier ne contient aucune plante : rien n'a été changé.");
+  if (!(await confirmerImport(lu.plantes))) return message("Import annulé : vos plantes n'ont pas changé.");
+
+  const avant = donnees;
+  donnees = { ...donnees, hemisphere: lu.hemisphere, plantes: lu.plantes };
+  enregistrer();
+  message(`${pluriel(lu.plantes.length)} importée${lu.plantes.length > 1 ? "s" : ""} ✓`, () => { donnees = avant; enregistrer(); });
 });
 
 // ---------- Notifications ----------

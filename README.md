@@ -10,7 +10,7 @@ Une petite application pour me rappeler d'arroser mes plantes selon la saison et
 - L'écran d'accueil montre ce qu'il faut arroser aujourd'hui (et ce qui est en retard), puis les prochains arrosages.
 - Un bouton « Arrosée » enregistre l'arrosage du jour.
 - Rappels : notifications (surtout sur Android avec Chrome) et fichier d'agenda à importer dans son téléphone.
-- Les données restent sur l'appareil (rien n'est envoyé sur internet). Un bouton permet d'en faire une sauvegarde.
+- Les données restent sur l'appareil (rien n'est envoyé sur internet). Dans « Rappels et réglages », on peut **exporter** sa liste de plantes dans un fichier (à garder sur Drive, dans un mail…) et l'**importer** plus tard, par exemple sur un nouveau téléphone.
 
 ## Où modifier quoi
 
@@ -18,6 +18,7 @@ Une petite application pour me rappeler d'arroser mes plantes selon la saison et
 | --- | --- |
 | `js/plantes.js` | La liste des types de plantes et leurs fréquences d'arrosage par saison |
 | `js/calcul.js` | Les calculs de dates (saison, prochain arrosage) |
+| `js/sauvegarde.js` | L'export et l'import de la liste des plantes (fichier .json) et la vérification du fichier importé |
 | `js/app.js` | Le fonctionnement de l'écran |
 | `index.html`, `style.css` | La page et son apparence |
 | `sw.js` | Le fonctionnement hors ligne et les rappels en arrière-plan |

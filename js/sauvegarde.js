@@ -1,0 +1,103 @@
+// Export et import de la liste des plantes dans un fichier (.json).
+// Le fichier reste chez vous : on peut le garder dans ses téléchargements,
+// l'envoyer par mail ou le mettre sur Drive, puis le réimporter sur un autre téléphone.
+
+import { TYPES_DE_PLANTES } from "./plantes.js";
+import { versTexte, depuisTexte } from "./calcul.js";
+
+const FORMAT = "arrosage";
+const VERSION_FORMAT = 1;
+const TAILLE_MAX = 1024 * 1024; // 1 Mo : bien plus que nécessaire pour des centaines de plantes
+const PLANTES_MAX = 1000;
+
+// Prépare le contenu du fichier à exporter.
+export function creerExport(donnees) {
+  return JSON.stringify(
+    {
+      format: FORMAT,
+      version: VERSION_FORMAT,
+      exporteLe: new Date().toISOString(),
+      hemisphere: donnees.hemisphere,
+      plantes: donnees.plantes.map(({ id, nom, type, joursPerso, dernierArrosage }) => ({
+        id, nom, type, joursPerso: joursPerso ?? null, dernierArrosage,
+      })),
+    },
+    null,
+    2
+  );
+}
+
+// Une erreur avec un message clair, affiché tel quel à l'écran.
+class FichierInvalide extends Error {}
+
+function dateValide(texte) {
+  if (typeof texte !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(texte)) return false;
+  return versTexte(depuisTexte(texte)) === texte; // refuse par ex. le 31 février
+}
+
+// Vérifie une plante du fichier et la remet au propre. Lève une erreur si elle est inutilisable.
+function verifierPlante(p, numero, aujourdhui) {
+  const ou = `Plante n° ${numero}`;
+  if (!p || typeof p !== "object" || Array.isArray(p)) throw new FichierInvalide(`${ou} : contenu illisible.`);
+
+  const nom = typeof p.nom === "string" ? p.nom.trim().slice(0, 60) : "";
+  if (!nom) throw new FichierInvalide(`${ou} : le nom est manquant.`);
+
+  if (!TYPES_DE_PLANTES.some((t) => t.id === p.type)) {
+    throw new FichierInvalide(`« ${nom} » : type de plante inconnu (${String(p.type)}).`);
+  }
+
+  let joursPerso = null;
+  if (p.joursPerso !== null && p.joursPerso !== undefined && p.joursPerso !== "") {
+    joursPerso = Number(p.joursPerso);
+    if (!Number.isInteger(joursPerso) || joursPerso < 1 || joursPerso > 365) {
+      throw new FichierInvalide(`« ${nom} » : la fréquence doit être un nombre de jours entre 1 et 365.`);
+    }
+  }
+
+  if (!dateValide(p.dernierArrosage)) {
+    throw new FichierInvalide(`« ${nom} » : la date du dernier arrosage est invalide.`);
+  }
+  // Une date dans le futur n'a pas de sens : on la ramène à aujourd'hui.
+  const dernierArrosage = p.dernierArrosage > aujourdhui ? aujourdhui : p.dernierArrosage;
+
+  const id = typeof p.id === "string" && p.id ? p.id : null;
+  return { id, nom, type: p.type, joursPerso, dernierArrosage };
+}
+
+// Lit un fichier choisi par l'utilisateur. Renvoie { hemisphere, plantes } ou lève une erreur
+// dont le message explique le problème en français.
+export async function lireFichier(fichier, aujourdhui) {
+  if (fichier.size > TAILLE_MAX) throw new FichierInvalide("Ce fichier est trop gros pour être une sauvegarde de plantes.");
+
+  let contenu;
+  try {
+    contenu = JSON.parse(await fichier.text());
+  } catch {
+    throw new FichierInvalide("Ce fichier n'est pas une sauvegarde de l'appli Arrosage.");
+  }
+
+  // Les sauvegardes faites avant cette version n'ont pas de « format » : on les accepte aussi.
+  if (!contenu || typeof contenu !== "object" || !Array.isArray(contenu.plantes) ||
+      (contenu.format !== undefined && contenu.format !== FORMAT)) {
+    throw new FichierInvalide("Ce fichier n'est pas une sauvegarde de l'appli Arrosage.");
+  }
+  if (typeof contenu.version === "number" && contenu.version > VERSION_FORMAT) {
+    throw new FichierInvalide("Ce fichier vient d'une version plus récente de l'appli : rechargez la page puis réessayez.");
+  }
+  if (contenu.plantes.length > PLANTES_MAX) throw new FichierInvalide("Ce fichier contient trop de plantes.");
+
+  const plantes = contenu.plantes.map((p, i) => verifierPlante(p, i + 1, aujourdhui));
+
+  // Chaque plante doit avoir un identifiant unique (sert à les distinguer dans l'appli).
+  const vus = new Set();
+  for (const p of plantes) {
+    if (!p.id || vus.has(p.id)) p.id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+    vus.add(p.id);
+  }
+
+  const hemisphere = contenu.hemisphere === "sud" ? "sud" : "nord";
+  return { hemisphere, plantes };
+}
+
+export { FichierInvalide };

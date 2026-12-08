@@ -50,10 +50,11 @@
       <label class="choix"><input type="radio" name="hemisphere" value="nord"> Nord (France, Europe…)</label>
       <label class="choix"><input type="radio" name="hemisphere" value="sud"> Sud (Réunion, Australie…)</label>
 
-      <h3>Sauvegarde</h3>
-      <p class="aide">Vos plantes sont enregistrées uniquement sur cet appareil. Pensez à faire une sauvegarde de temps en temps.</p>
-      <button id="bouton-sauvegarder" class="bouton">Sauvegarder mes plantes</button>
-      <label class="bouton">Restaurer une sauvegarde<input id="fichier-restaurer" type="file" accept="application/json,.json" hidden></label>
+      <h3>Exporter / importer mes plantes</h3>
+      <p class="aide">Vos plantes sont enregistrées uniquement sur ce téléphone. « Exporter » crée un fichier avec toute votre liste : gardez-le (par exemple sur Drive ou dans un mail) pour la retrouver si vous changez de téléphone ou videz le navigateur. « Importer » remet la liste d'un fichier exporté.</p>
+      <button id="bouton-exporter" class="bouton">📤 Exporter mes plantes</button>
+      <button id="bouton-partager" class="bouton" hidden>✉️ Envoyer vers Drive, mail…</button>
+      <label class="bouton">📥 Importer un fichier<input id="fichier-importer" type="file" accept="application/json,.json" hidden></label>
     </details>
   </main>
 
@@ -84,6 +85,20 @@
         <span class="espace"></span>
         <button type="button" id="bouton-annuler" class="bouton">Annuler</button>
         <button type="submit" class="bouton principal">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="fenetre-import">
+    <form method="dialog">
+      <h2>Remplacer vos plantes ?</h2>
+      <p id="texte-import"></p>
+      <ul id="liste-import" class="apercu"></ul>
+      <p id="aide-import" class="aide">Vos plantes actuelles seront remplacées par celles du fichier. Pensez à les exporter d'abord si vous voulez les garder.</p>
+      <div class="actions">
+        <span class="espace"></span>
+        <button value="non" class="bouton">Annuler</button>
+        <button value="oui" class="bouton principal">Remplacer</button>
       </div>
     </form>
   </dialog>
