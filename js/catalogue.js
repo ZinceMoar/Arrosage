@@ -81,14 +81,65 @@ export const CATALOGUE = Object.entries(PAR_TYPE)
 export const simplifier = (texte) =>
   texte.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe").toLowerCase().trim();
 
-// Plantes de la liste dont un mot commence par ce qu'on a tapé.
+// Nombre de « fautes » (lettre en trop, en moins, changée ou deux lettres inversées)
+// pour passer de a à b.
+function ecart(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cout = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cout);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+  }
+  return d[a.length][b.length];
+}
+
+// Fautes acceptées selon la longueur de ce qu'on a tapé.
+const fautesPermises = (longueur) => (longueur < 4 ? 0 : longueur < 6 ? 1 : longueur < 9 ? 2 : 3);
+
+// Plus petit nombre de fautes entre ce qu'on a tapé et le nom de la plante
+// (ou un de ses mots, ou leur début si on n'a pas fini de taper).
+function fautes(t, nom) {
+  const formes = [nom, nom.replace(/\s*\(.*\)$/, ""), ...nom.split(/[\s()'-]+/)].filter(Boolean);
+  let mini = Infinity;
+  for (const forme of formes) {
+    for (const k of [t.length - 1, t.length, t.length + 1, forme.length]) {
+      if (k > 0 && k <= forme.length) mini = Math.min(mini, ecart(t, forme.slice(0, k)));
+    }
+  }
+  return mini;
+}
+
+// Plantes proposées pour ce qu'on a tapé, des plus sûres aux moins sûres :
+// 1) le nom ou un de ses mots commence par le texte ; 2) le texte est ailleurs dans le nom (dès 3 lettres) ;
+// 3) le nom ressemble au texte malgré des fautes d'orthographe (« rodhodendron » → Rhododendron).
 export function chercher(texte) {
   const t = simplifier(texte);
   if (!t) return CATALOGUE;
-  return CATALOGUE.filter((p) => {
+  const permises = fautesPermises(t.length);
+  const notees = [];
+  for (const p of CATALOGUE) {
     const nom = simplifier(p.nom);
-    return nom.startsWith(t) || nom.split(/[\s(-]+/).some((mot) => mot.startsWith(t));
-  }).sort((a, b) => simplifier(b.nom).startsWith(t) - simplifier(a.nom).startsWith(t));
+    let note;
+    if (nom.startsWith(t)) note = 0;
+    else if (nom.split(/[\s(-]+/).some((mot) => mot.startsWith(t))) note = 1;
+    else if (t.length >= 3 && nom.includes(t)) note = 2;
+    else if (permises > 0) {
+      const f = fautes(t, nom);
+      if (f <= permises) note = 2 + f;
+    }
+    if (note !== undefined) notees.push({ p, note });
+  }
+  // Le tri garde l'ordre alphabétique à note égale.
+  notees.sort((a, b) => a.note - b.note);
+  // S'il y a des plantes bien écrites, on n'ajoute que quelques ressemblances.
+  const exactes = notees.filter((x) => x.note <= 2);
+  const proches = notees.filter((x) => x.note > 2).slice(0, exactes.length ? 3 : 8);
+  return [...exactes, ...proches].map((x) => x.p);
 }
 
 // Retrouve la plante de la liste qui correspond au nom donné,
