@@ -3,7 +3,7 @@
 // l'envoyer par mail ou le mettre sur Drive, puis le réimporter sur un autre téléphone.
 
 import { TYPES_DE_PLANTES } from "./plantes.js";
-import { versTexte, depuisTexte, lieuDe, expositionDe, cultureDe } from "./calcul.js";
+import { versTexte, depuisTexte, lieuDe, expositionDe, cultureDe, historiqueDe, HISTORIQUE_MAX } from "./calcul.js";
 import { villeValide } from "./meteo.js";
 
 const FORMAT = "arrosage";
@@ -22,7 +22,7 @@ export function creerExport(donnees) {
       ville: donnees.ville ?? null,
       plantes: donnees.plantes.map((p) => ({
         id: p.id, nom: p.nom, type: p.type, joursPerso: p.joursPerso ?? null, lieu: lieuDe(p), soleil: expositionDe(p),
-        ...cultureDe(p), dernierArrosage: p.dernierArrosage,
+        ...cultureDe(p), dernierArrosage: p.dernierArrosage, historique: historiqueDe(p),
       })),
     },
     null,
@@ -70,8 +70,14 @@ function verifierPlante(p, numero, aujourdhui) {
   // Pot ou pleine terre : absents des anciennes sauvegardes, valeurs par défaut (rappels inchangés).
   const culture = cultureDe({ type: p.type, lieu, culture: p.culture, taillePot: p.taillePot, matierePot: p.matierePot, trouPot: p.trouPot });
 
+  // Historique des arrosages : absent des anciennes sauvegardes. Les dates illisibles ou futures sont ignorées.
+  const historique = historiqueDe({
+    dernierArrosage,
+    historique: Array.isArray(p.historique) ? p.historique.slice(0, HISTORIQUE_MAX * 2).filter((d) => dateValide(d) && d <= aujourdhui) : [],
+  });
+
   const id = typeof p.id === "string" && p.id ? p.id : null;
-  return { id, nom, type: p.type, joursPerso, lieu, soleil, ...culture, dernierArrosage };
+  return { id, nom, type: p.type, joursPerso, lieu, soleil, ...culture, dernierArrosage, historique };
 }
 
 // Lit un fichier choisi par l'utilisateur. Renvoie { hemisphere, ville, plantes } ou lève une erreur

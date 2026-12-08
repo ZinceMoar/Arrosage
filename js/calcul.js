@@ -178,3 +178,29 @@ export function previsions(plantes, aujourdhui, hemisphere, nombreDeJours = 365,
   }
   return [...parJour.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
 }
+
+// ---------- Historique des arrosages ----------
+// Chaque plante garde la liste des jours où elle a été arrosée (du plus récent au plus ancien),
+// limitée aux HISTORIQUE_MAX derniers. Les plantes ajoutées avant cette fonction n'ont pas
+// d'historique : on y met au moins leur dernier arrosage connu.
+
+export const HISTORIQUE_MAX = 50;
+
+function trierHistorique(dates) {
+  return [...new Set(dates.filter(Boolean))].sort().reverse().slice(0, HISTORIQUE_MAX);
+}
+
+export function historiqueDe(plante) {
+  const dates = Array.isArray(plante.historique) ? plante.historique : [];
+  return trierHistorique([...dates, plante.dernierArrosage]);
+}
+
+// Historique après avoir changé la date du dernier arrosage.
+// Date plus récente : c'est un nouvel arrosage, on l'ajoute.
+// Date plus ancienne (correction d'une erreur) : on remplace l'ancienne date du dernier arrosage.
+export function historiqueApres(plante, nouvelleDate) {
+  const dates = historiqueDe(plante);
+  const ancienne = plante.dernierArrosage;
+  if (ancienne && nouvelleDate < ancienne) return trierHistorique([...dates.filter((d) => d !== ancienne), nouvelleDate]);
+  return trierHistorique([...dates, nouvelleDate]);
+}

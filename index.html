@@ -147,6 +147,28 @@
     </form>
   </dialog>
 
+  <dialog id="fenetre-menu" class="menu">
+    <form method="dialog">
+      <h2 id="titre-menu"></h2>
+      <button type="button" id="bouton-menu-modifier" class="bouton large">✏️ Modifier la plante</button>
+      <button type="button" id="bouton-menu-historique" class="bouton large">📜 Voir l'historique des arrosages</button>
+      <button class="bouton large">Annuler</button>
+    </form>
+  </dialog>
+
+  <dialog id="fenetre-historique">
+    <form method="dialog">
+      <h2 id="titre-historique"></h2>
+      <p id="resume-historique" class="aide"></p>
+      <ul id="liste-historique" class="historique"></ul>
+      <p class="aide">L'appli garde les 50 derniers arrosages. Ceux d'avant cette mise à jour n'ont pas été notés, sauf le dernier.</p>
+      <div class="actions">
+        <span class="espace"></span>
+        <button class="bouton principal">Fermer</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="fenetre-import">
     <form method="dialog">
       <h2>Remplacer vos plantes ?</h2>

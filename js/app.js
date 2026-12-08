@@ -2,7 +2,7 @@
 
 import { TYPES_DE_PLANTES, SAISONS } from "./plantes.js";
 import { chercher, reconnaitre } from "./catalogue.js";
-import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, cultureDe, ajouterJours } from "./calcul.js";
+import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, cultureDe, ajouterJours, ecartEnJours, historiqueDe, historiqueApres } from "./calcul.js";
 import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
 import { creerFichierAgenda } from "./agenda.js";
 import { creerExport, lireFichier, FichierInvalide } from "./sauvegarde.js";
@@ -130,7 +130,7 @@ function carte({ plante, prochaine, joursRestants, raisons }, saison) {
 
   const infos = document.createElement("button");
   infos.className = "infos";
-  infos.title = "Modifier";
+  infos.title = "Modifier ou voir l'historique";
   const nom = document.createElement("strong");
   nom.textContent = plante.nom;
   const detail = document.createElement("small");
@@ -149,7 +149,7 @@ function carte({ plante, prochaine, joursRestants, raisons }, saison) {
     pourquoi.textContent = texteRaisons(raisons);
     infos.append(pourquoi);
   }
-  infos.addEventListener("click", () => ouvrirFormulaire(plante));
+  infos.addEventListener("click", () => ouvrirMenu(plante));
 
   const arroser = document.createElement("button");
   arroser.className = "bouton arroser";
@@ -205,10 +205,55 @@ function message(texte, annuler) {
 // ---------- Actions ----------
 
 function marquerArrosee(plante) {
-  const avant = plante.dernierArrosage;
+  const avant = { dernierArrosage: plante.dernierArrosage, historique: plante.historique };
+  plante.historique = historiqueApres(plante, aujourdhui());
   plante.dernierArrosage = aujourdhui();
   enregistrer();
-  message(`${plante.nom} : arrosée ✓`, () => { plante.dernierArrosage = avant; enregistrer(); });
+  message(`${plante.nom} : arrosée ✓`, () => { Object.assign(plante, avant); enregistrer(); });
+}
+
+// ---------- Menu d'une plante : modifier ou voir l'historique ----------
+
+const fenetreMenu = $("fenetre-menu");
+let planteDuMenu = null;
+
+function ouvrirMenu(plante) {
+  planteDuMenu = plante;
+  $("titre-menu").textContent = `${typeDe(plante).emoji} ${plante.nom}`;
+  fenetreMenu.showModal();
+}
+
+$("bouton-menu-modifier").addEventListener("click", () => { fenetreMenu.close(); ouvrirFormulaire(planteDuMenu); });
+$("bouton-menu-historique").addEventListener("click", () => { fenetreMenu.close(); ouvrirHistorique(planteDuMenu); });
+
+function texteIlYA(jours) {
+  if (jours === 0) return "aujourd'hui";
+  if (jours === 1) return "hier";
+  return `il y a ${jours} jours`;
+}
+
+function ouvrirHistorique(plante) {
+  const dates = historiqueDe(plante);
+  const jour = aujourdhui();
+  $("titre-historique").textContent = `📜 ${plante.nom}`;
+  $("resume-historique").textContent = dates.length > 1
+    ? `${dates.length} arrosages enregistrés.`
+    : "Un seul arrosage enregistré pour l'instant.";
+  $("liste-historique").replaceChildren(...dates.map((d, i) => {
+    const li = document.createElement("li");
+    const date = document.createElement("strong");
+    date.textContent = depuisTexte(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const detail = document.createElement("small");
+    detail.textContent = texteIlYA(ecartEnJours(d, jour));
+    const precedente = dates[i + 1];
+    if (precedente) {
+      const ecart = ecartEnJours(precedente, d);
+      detail.textContent += ` · ${ecart === 1 ? "1 jour" : `${ecart} jours`} après le précédent`;
+    }
+    li.append(date, detail);
+    return li;
+  }));
+  $("fenetre-historique").showModal();
 }
 
 // ---------- Formulaire d'ajout / modification ----------
@@ -368,6 +413,7 @@ function ouvrirFormulaire(plante = null) {
 }
 
 formulaire.addEventListener("submit", () => {
+  const dernierArrosage = formulaire.dernierArrosage.value || aujourdhui();
   const valeurs = {
     nom: formulaire.nom.value.trim(),
     type: formulaire.type.value,
@@ -375,7 +421,8 @@ formulaire.addEventListener("submit", () => {
     lieu: lieuDe({ type: formulaire.type.value, lieu: formulaire.lieu.value }),
     soleil: expositionDe({ soleil: formulaire.soleil.value }),
     ...cultureDe(planteDuFormulaire()),
-    dernierArrosage: formulaire.dernierArrosage.value || aujourdhui(),
+    dernierArrosage,
+    historique: historiqueApres(planteEnCours ?? { dernierArrosage }, dernierArrosage),
   };
   if (planteEnCours) {
     Object.assign(planteEnCours, valeurs);
