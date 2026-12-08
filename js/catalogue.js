@@ -99,7 +99,7 @@ function ecart(a, b) {
 }
 
 // Fautes acceptées selon la longueur de ce qu'on a tapé.
-const fautesPermises = (longueur) => (longueur < 4 ? 0 : longueur < 6 ? 1 : longueur < 9 ? 2 : 3);
+const fautesPermises = (longueur) => (longueur < 3 ? 0 : longueur < 6 ? 1 : longueur < 9 ? 2 : 3);
 
 // Plus petit nombre de fautes entre ce qu'on a tapé et le nom de la plante
 // (ou un de ses mots, ou leur début si on n'a pas fini de taper).
@@ -114,9 +114,22 @@ function fautes(t, nom) {
   return mini;
 }
 
+// Vrai si un mot du nom commence par la même lettre que le texte et contient ensuite
+// les autres lettres dans l'ordre, avec une ou deux lettres sautées au début (« ro » → Rhododendron, « mostera » → Monstera).
+function lettresDansLOrdre(t, nom) {
+  return nom.split(/[\s()'-]+/).some((mot) => {
+    if (mot[0] !== t[0]) return false;
+    const debut = mot.slice(0, t.length + (t.length < 4 ? 1 : 2));
+    let i = 1;
+    for (const lettre of debut.slice(1)) if (lettre === t[i]) i++;
+    return i >= t.length;
+  });
+}
+
 // Plantes proposées pour ce qu'on a tapé, des plus sûres aux moins sûres :
 // 1) le nom ou un de ses mots commence par le texte ; 2) le texte est ailleurs dans le nom (dès 3 lettres) ;
-// 3) le nom ressemble au texte malgré des fautes d'orthographe (« rodhodendron » → Rhododendron).
+// 3) le nom ressemble au texte malgré des fautes d'orthographe (« rodhodendron » → Rhododendron),
+//    ou contient ses lettres dans l'ordre avec une lettre sautée (« ro » → Rhododendron).
 export function chercher(texte) {
   const t = simplifier(texte);
   if (!t) return CATALOGUE;
@@ -128,9 +141,13 @@ export function chercher(texte) {
     if (nom.startsWith(t)) note = 0;
     else if (nom.split(/[\s(-]+/).some((mot) => mot.startsWith(t))) note = 1;
     else if (t.length >= 3 && nom.includes(t)) note = 2;
-    else if (permises > 0) {
-      const f = fautes(t, nom);
-      if (f <= permises) note = 2 + f;
+    else {
+      const f = permises > 0 ? fautes(t, nom) : Infinity;
+      // À fautes égales, les noms dont le début ressemble au texte passent en premier.
+      const auDebut = permises > 0 && [t.length - 1, t.length, t.length + 1]
+        .some((k) => k > 0 && ecart(t, nom.slice(0, k)) <= f);
+      if (f <= permises) note = 2 + f + (auDebut ? 0 : 0.6);
+      else if (t.length >= 2 && lettresDansLOrdre(t, nom)) note = 2.5;
     }
     if (note !== undefined) notees.push({ p, note });
   }
@@ -138,7 +155,7 @@ export function chercher(texte) {
   notees.sort((a, b) => a.note - b.note);
   // S'il y a des plantes bien écrites, on n'ajoute que quelques ressemblances.
   const exactes = notees.filter((x) => x.note <= 2);
-  const proches = notees.filter((x) => x.note > 2).slice(0, exactes.length ? 3 : 8);
+  const proches = notees.filter((x) => x.note > 2).slice(0, exactes.length ? 5 : 8);
   return [...exactes, ...proches].map((x) => x.p);
 }
 
