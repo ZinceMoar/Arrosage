@@ -23,12 +23,6 @@ Une petite application pour me rappeler d'arroser mes plantes selon la saison et
 | `index.html`, `style.css` | La page et son apparence |
 | `sw.js` | Le fonctionnement hors ligne et les rappels en arrière-plan |
 
-## Mettre l'appli en ligne (GitHub Pages)
-
-1. Sur GitHub, ouvrir le dépôt, puis **Settings** → **Pages**.
-2. Dans « Build and deployment », choisir **Deploy from a branch**, puis la branche **main** et le dossier **/ (root)**, et cliquer sur **Save**.
-3. Après une minute, l'adresse de l'appli s'affiche en haut de la page (du type `https://<nom>.github.io/Arrosage/`).
-
 ## L'installer sur son téléphone
 
 - **Android (Chrome)** : ouvrir l'adresse, menu ⋮ → **Ajouter à l'écran d'accueil** (ou « Installer l'application »).
