@@ -2,7 +2,7 @@
 
 import { TYPES_DE_PLANTES, SAISONS } from "./plantes.js";
 import { chercher, reconnaitre } from "./catalogue.js";
-import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, cultureDe, ajouterJours, ecartEnJours, historiqueDe, apresArrosage, sansDate, dateRepoussee, reportDe, facteurAppris } from "./calcul.js";
+import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, cultureDe, ajouterJours, ecartEnJours, historiqueDe, apresArrosage, sansDate, avecDateChangee, dateRepoussee, reportDe, facteurAppris } from "./calcul.js";
 import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
 import { creerFichierAgenda } from "./agenda.js";
 import { creerExport, lireFichier, FichierInvalide } from "./sauvegarde.js";
@@ -354,11 +354,11 @@ function texteIlYA(jours) {
   return `il y a ${jours} jours`;
 }
 
-function ouvrirHistorique(plante) {
+function ouvrirHistorique(plante, garderInfo = false) {
   const dates = historiqueDe(plante);
   const jour = aujourdhui();
   $("titre-historique").textContent = `📜 ${plante.nom}`;
-  $("info-historique").hidden = true;
+  if (!garderInfo) $("info-historique").hidden = true;
   $("resume-historique").textContent = dates.length > 1
     ? `${dates.length} arrosages enregistrés.`
     : "Un seul arrosage enregistré pour l'instant.";
@@ -388,7 +388,7 @@ function ouvrirHistorique(plante) {
     const texte = document.createElement("div");
     texte.className = "texte";
     texte.append(date, detail);
-    li.append(texte);
+    li.append(texte, boutonModifierDate(plante, d, li));
     // On ne peut pas retirer la seule date : il faut toujours un dernier arrosage.
     if (dates.length > 1) li.append(boutonSupprimerDate(plante, d, li));
     return li;
@@ -419,9 +419,46 @@ function boutonSupprimerDate(plante, date, li) {
   return b;
 }
 
+// Bouton ✏️ à côté d'une date : la ligne affiche un champ date pour la corriger.
+function boutonModifierDate(plante, date, li) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "bouton supprimer-date";
+  b.textContent = "✏️";
+  b.title = b.ariaLabel = "Modifier cette date";
+  b.addEventListener("click", () => {
+    const zone = document.createElement("div");
+    zone.className = "confirmer-date";
+    const champ = Object.assign(document.createElement("input"), { type: "date", value: date, max: aujourdhui(), required: true });
+    champ.className = "champ-date";
+    champ.ariaLabel = "Nouvelle date";
+    const ok = Object.assign(document.createElement("button"), { type: "button", className: "bouton principal", textContent: "Enregistrer" });
+    const non = Object.assign(document.createElement("button"), { type: "button", className: "bouton", textContent: "Annuler" });
+    non.addEventListener("click", () => ouvrirHistorique(plante, true));
+    ok.addEventListener("click", () => {
+      const nouvelle = champ.value;
+      if (!nouvelle) return champ.reportValidity();
+      if (nouvelle > aujourdhui()) { champ.setCustomValidity("La date ne peut pas être dans le futur."); return champ.reportValidity(); }
+      if (nouvelle === date) return ouvrirHistorique(plante, true);
+      changerHistorique(plante, avecDateChangee(plante, date, nouvelle), `✏️ Arrosage du ${texteDate(date)} déplacé au ${texteDate(nouvelle)}. `);
+    });
+    champ.addEventListener("input", () => champ.setCustomValidity(""));
+    zone.append(champ, ok, non);
+    li.querySelectorAll(".supprimer-date, .confirmer-date").forEach((e) => e.remove());
+    li.append(zone);
+    champ.focus();
+  });
+  return b;
+}
+
 function supprimerDate(plante, date) {
   const changement = sansDate(plante, date);
   if (!changement) return;
+  changerHistorique(plante, changement, `🗑️ Arrosage du ${texteDate(date)} supprimé. `);
+}
+
+// Applique un changement à l'historique et propose « Annuler » dans la fenêtre.
+function changerHistorique(plante, changement, texte) {
   const avant = etatArrosage(plante);
   Object.assign(plante, changement);
   enregistrer();
@@ -434,7 +471,7 @@ function supprimerDate(plante, date) {
     enregistrer();
     ouvrirHistorique(plante);
   });
-  info.replaceChildren(`🗑️ Arrosage du ${texteDate(date)} supprimé. `, annuler);
+  info.replaceChildren(texte, annuler);
   info.hidden = false;
 }
 

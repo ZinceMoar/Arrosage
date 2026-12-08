@@ -228,6 +228,22 @@ export function sansDate(plante, date) {
   };
 }
 
+// Ce qui change quand on corrige une date de l'historique (ancienne → nouvelle).
+// L'historique est retrié ; le dernier arrosage devient la date la plus récente. Si c'était
+// un arrosage repoussé, la marque suit la date. Un report en cours ne reste que si le dernier
+// arrosage n'a pas changé.
+export function avecDateChangee(plante, ancienne, nouvelle) {
+  const historique = trierHistorique([...historiqueDe(plante).filter((d) => d !== ancienne), nouvelle]);
+  const dernierArrosage = historique[0];
+  const repousses = (Array.isArray(plante.repousses) ? plante.repousses : []).map((d) => (d === ancienne ? nouvelle : d));
+  return {
+    dernierArrosage,
+    historique,
+    report: dernierArrosage === plante.dernierArrosage ? plante.report ?? null : null,
+    repousses: [...new Set(repousses)].filter((d) => historique.includes(d)).sort().reverse(),
+  };
+}
+
 // ---------- Repousser un arrosage (terre encore humide) ----------
 // plante.report = { de: date du dernier arrosage, au: nouvelle date prévue }.
 // Il ne vaut que tant qu'on n'a pas arrosé de nouveau (sinon il est ignoré).
