@@ -2,7 +2,7 @@
 
 import { TYPES_DE_PLANTES, SAISONS } from "./plantes.js";
 import { chercher, reconnaitre } from "./catalogue.js";
-import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, ajouterJours } from "./calcul.js";
+import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, cultureDe, ajouterJours } from "./calcul.js";
 import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
 import { creerFichierAgenda } from "./agenda.js";
 import { creerExport, lireFichier, FichierInvalide } from "./sauvegarde.js";
@@ -94,7 +94,7 @@ function texteRaisons(raisons) {
     const quand = pluie.jour === aujourdhui() ? "aujourd'hui" : pluie.jour === ajouterJours(aujourdhui(), -1) ? "hier" : texteDate(pluie.jour);
     textePluie = `🌧️ il a plu ${quand} (${pluie.mm} mm)`;
   }
-  const texteChaleur = chaleur ? `🌡️ forte chaleur (${chaleur.tmax} °C${chaleur.soleil ? ", plein soleil" : ""})` : "";
+  const texteChaleur = chaleur ? `🌡️ chaleur (${chaleur.tmax} °C${chaleur.soleil ? ", plein soleil" : ""}${chaleur.pot ? ", en pot" : ""})` : "";
   if (pluie && chaleur) return `${textePluie}, mais ${texteChaleur} : on arrose un jour plus tôt que prévu après la pluie`;
   if (pluie) return `${textePluie} : arrosage repoussé`;
   if (chaleur) return `${texteChaleur} : arrosage avancé d'un jour`;
@@ -137,6 +137,12 @@ function carte({ plante, prochaine, joursRestants, raisons }, saison) {
   detail.textContent = `${texteEcheance(joursRestants)} · ${frequence(plante, saison)}`;
   if (joursRestants > 1) detail.textContent += ` (${texteDate(prochaine)})`;
   infos.append(nom, detail);
+  const { culture, trouPot } = cultureDe(plante);
+  if (culture === "pot" && !trouPot) {
+    const conseil = document.createElement("small");
+    conseil.textContent = "💧 Pot sans trou : arrosez peu à la fois";
+    infos.append(conseil);
+  }
   if (raisons.length) {
     const pourquoi = document.createElement("small");
     pourquoi.className = "meteo-raison";
@@ -225,13 +231,52 @@ function majDetailType() {
     `Arrosage conseillé : printemps tous les ${j.printemps} j, été ${j.ete} j, automne ${j.automne} j, hiver ${j.hiver} j.`;
   $("zone-perso").hidden = !formulaire.perso.checked;
   formulaire.joursPerso.required = formulaire.perso.checked;
+  majCulture();
+}
+
+// Plante telle qu'elle est remplie dans le formulaire (pour calculer la fréquence avant d'enregistrer).
+function planteDuFormulaire() {
+  return {
+    type: formulaire.type.value,
+    joursPerso: formulaire.perso.checked ? Number(formulaire.joursPerso.value) || null : null,
+    lieu: lieuDe({ type: formulaire.type.value, lieu: formulaire.lieu.value }),
+    culture: formulaire.culture.value,
+    taillePot: formulaire.taillePot.value,
+    matierePot: formulaire.matierePot.value,
+    trouPot: formulaire.trouPot.checked,
+  };
+}
+
+// Pot / pleine terre : une plante dedans est forcément en pot ; on montre la fréquence ajustée.
+function majCulture() {
+  const p = planteDuFormulaire();
+  const dedans = p.lieu === "interieur";
+  $("zone-culture").hidden = dedans;
+  const { culture } = cultureDe(p);
+  $("zone-pot").hidden = culture !== "pot";
+  $("conseil-trou").hidden = culture !== "pot" || formulaire.trouPot.checked;
+  $("aide-culture").hidden = dedans;
+  const saison = saisonDe(aujourdhui(), donnees.hemisphere);
+  const n = intervalle(p, saison);
+  const base = typeDe(p).jours[saison];
+  const zone = $("frequence-ajustee");
+  zone.hidden = Boolean(p.joursPerso) || n === base;
+  zone.textContent = `Pour cette plante, en ${SAISONS[saison].nom.toLowerCase()} : ${n === 1 ? "tous les jours" : `tous les ${n} jours`} (au lieu de ${base}).`;
+}
+for (const champ of ["lieu", "culture", "taillePot", "matierePot", "trouPot"]) {
+  const el = formulaire[champ];
+  (el instanceof RadioNodeList ? [...el] : [el]).forEach((e) => e.addEventListener("change", majCulture));
 }
 formulaire.type.addEventListener("change", () => {
   // Pour une nouvelle plante, on propose dedans/dehors selon le type choisi.
-  if (!planteEnCours) formulaire.lieu.value = lieuDe({ type: formulaire.type.value });
+  if (!planteEnCours) {
+    formulaire.lieu.value = lieuDe({ type: formulaire.type.value });
+    formulaire.culture.value = cultureDe({ type: formulaire.type.value, lieu: "exterieur" }).culture;
+  }
   majDetailType();
 });
 formulaire.perso.addEventListener("change", majDetailType);
+formulaire.joursPerso.addEventListener("input", majCulture);
 
 // ---------- Liste de plantes courantes sous le champ « Nom » ----------
 // Quand le nom correspond à une plante de la liste, le type est choisi tout seul
@@ -245,7 +290,10 @@ function majTypeAuto() {
   if (plante) {
     formulaire.type.value = plante.type;
     // Pour une nouvelle plante, on propose dedans/dehors selon le type trouvé.
-    if (!planteEnCours) formulaire.lieu.value = lieuDe({ type: plante.type });
+    if (!planteEnCours) {
+      formulaire.lieu.value = lieuDe({ type: plante.type });
+      formulaire.culture.value = cultureDe({ type: plante.type, lieu: "exterieur" }).culture;
+    }
     const t = TYPES_DE_PLANTES.find((x) => x.id === plante.type);
     $("texte-type-auto").textContent = `${t.emoji} Type : ${t.nom} (choisi automatiquement)`;
   }
@@ -303,6 +351,12 @@ function ouvrirFormulaire(plante = null) {
   formulaire.joursPerso.value = plante?.joursPerso ?? "";
   formulaire.lieu.value = lieuDe(plante ?? { type: formulaire.type.value });
   formulaire.soleil.value = expositionDe(plante ?? {});
+  // Pour une plante dedans, on propose quand même « pot » ou « pleine terre » selon le type si elle passe dehors.
+  const culture = cultureDe({ ...(plante ?? { type: formulaire.type.value }), lieu: "exterieur" });
+  formulaire.culture.value = culture.culture;
+  formulaire.taillePot.value = culture.taillePot;
+  formulaire.matierePot.value = culture.matierePot;
+  formulaire.trouPot.checked = culture.trouPot;
   formulaire.dernierArrosage.value = plante?.dernierArrosage ?? aujourdhui();
   formulaire.dernierArrosage.max = aujourdhui();
   // Plante déjà enregistrée avec un autre type que celui de la liste : on garde son choix.
@@ -320,6 +374,7 @@ formulaire.addEventListener("submit", () => {
     joursPerso: formulaire.perso.checked ? Number(formulaire.joursPerso.value) : null,
     lieu: lieuDe({ type: formulaire.type.value, lieu: formulaire.lieu.value }),
     soleil: expositionDe({ soleil: formulaire.soleil.value }),
+    ...cultureDe(planteDuFormulaire()),
     dernierArrosage: formulaire.dernierArrosage.value || aujourdhui(),
   };
   if (planteEnCours) {

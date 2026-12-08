@@ -1,9 +1,11 @@
 // Liste des types de plantes et du nombre de jours entre deux arrosages, selon la saison.
-// Ces valeurs sont des repères moyens pour des plantes en pot : on peut les modifier ici,
+// Ces valeurs sont des repères moyens pour des plantes en pot de taille moyenne (sauf « Arbuste ou
+// plante en pleine terre », pensé pour la pleine terre) : on peut les modifier ici,
 // ou choisir « Tous les X jours » pour une plante en particulier.
 //
 // Pour ajouter un type : copier une ligne et changer les valeurs.
 // « dehors: true » = la plante est proposée « dehors » par défaut (on peut changer pour chaque plante).
+// « pleineTerre: true » = les jours indiqués sont pour la pleine terre (et non pour un pot).
 
 export const TYPES_DE_PLANTES = [
   { id: "verte",      nom: "Plante verte d'intérieur (monstera, pothos, ficus…)", emoji: "🪴", jours: { printemps: 7,  ete: 5,  automne: 10, hiver: 14 } },
@@ -17,7 +19,7 @@ export const TYPES_DE_PLANTES = [
   { id: "agrume",     nom: "Agrume en pot (citronnier, oranger…)",                 emoji: "🍋", jours: { printemps: 5,  ete: 3,  automne: 7,  hiver: 14 } },
   { id: "bonsai",     nom: "Bonsaï",                                               emoji: "🌳", jours: { printemps: 3,  ete: 2,  automne: 4,  hiver: 7 } },
   { id: "potager",    nom: "Légume du potager (tomate, courgette…)",               emoji: "🍅", jours: { printemps: 3,  ete: 2,  automne: 5,  hiver: 14 }, dehors: true },
-  { id: "exterieur",  nom: "Arbuste ou plante en pleine terre",                    emoji: "🌲", jours: { printemps: 10, ete: 5,  automne: 14, hiver: 30 }, dehors: true },
+  { id: "exterieur",  nom: "Arbuste ou plante en pleine terre",                    emoji: "🌲", jours: { printemps: 10, ete: 5,  automne: 14, hiver: 30 }, dehors: true, pleineTerre: true },
 ];
 
 export const SAISONS = {
@@ -35,6 +37,28 @@ export const METEO = {
   joursAvance: 3, // on n'avance un arrosage que s'il était prévu dans les 3 prochains jours
   // Le soleil change le seuil de chaleur : en plein soleil, la plante a soif plus tôt.
   soleil: { soleil: -3, "mi-ombre": 0, ombre: 3 }, // °C ajoutés au seuil (ex. plein soleil dehors : 27 °C)
+  // Dehors, un pot chauffe vite au soleil ; la pleine terre reste plus fraîche.
+  pot: -2,          // °C ajoutés au seuil pour une plante en pot dehors
+  pleineTerre: 3,   // °C ajoutés au seuil pour une plante en pleine terre
+};
+
+// En pot ou en pleine terre : le nombre de jours entre deux arrosages est multiplié par ces valeurs.
+// Moins de terre = elle sèche plus vite = on arrose plus souvent (valeur plus petite que 1).
+export const CULTURE = {
+  pleineTerre: 1.5, // en pleine terre, la terre garde l'eau plus longtemps qu'en pot
+  taille: { petit: 0.7, moyen: 1, grand: 1.3 },  // taille du pot
+  terreCuite: 0.8,  // la terre cuite laisse s'évaporer l'eau par les côtés
+  sansTrou: 1.25,   // pas de trou au fond : l'eau reste au fond, on attend un peu plus (et on arrose moins à la fois)
+};
+export const CULTURES = ["pot", "pleine-terre"];
+export const TAILLES_POT = {
+  petit: "petit pot (moins de 15 cm)",
+  moyen: "pot moyen (15 à 30 cm)",
+  grand: "grand pot ou bac (plus de 30 cm)",
+};
+export const MATIERES_POT = {
+  autre: "plastique, céramique émaillée ou autre",
+  "terre-cuite": "terre cuite",
 };
 
 // Où est la plante ? « abrite » = dehors mais protégée de la pluie (balcon couvert, sous un auvent…).

@@ -101,6 +101,32 @@
         <label class="choix"><input type="radio" name="lieu" value="exterieur"> 🌦️ Dehors, elle reçoit la pluie</label>
       </fieldset>
 
+      <fieldset class="lieu" id="zone-culture">
+        <legend>Est-elle en pot ?</legend>
+        <label class="choix"><input type="radio" name="culture" value="pot"> 🪴 En pot (ou en jardinière)</label>
+        <label class="choix"><input type="radio" name="culture" value="pleine-terre"> 🌍 En pleine terre (dans le jardin)</label>
+      </fieldset>
+
+      <div id="zone-pot" class="zone-pot">
+        <label>Taille du pot
+          <select name="taillePot">
+            <option value="petit">Petit (moins de 15 cm de large)</option>
+            <option value="moyen">Moyen (15 à 30 cm)</option>
+            <option value="grand">Grand pot ou bac (plus de 30 cm)</option>
+          </select>
+        </label>
+        <label>Matière du pot
+          <select name="matierePot">
+            <option value="autre">Plastique, céramique ou autre</option>
+            <option value="terre-cuite">Terre cuite (sèche plus vite)</option>
+          </select>
+        </label>
+        <label class="choix"><input type="checkbox" name="trouPot"> Le pot a un trou au fond</label>
+        <p id="conseil-trou" class="conseil" hidden>Sans trou, l'eau reste au fond et les racines peuvent pourrir : arrosez peu à la fois et videz l'eau qui stagne. Le rappel est un peu plus espacé.</p>
+      </div>
+      <p id="aide-culture" class="aide">Une plante en pot sèche plus vite qu'en pleine terre : les petits pots et la terre cuite encore plus.</p>
+      <p id="frequence-ajustee" class="aide" hidden></p>
+
       <fieldset class="lieu">
         <legend>Combien de soleil reçoit-elle ?</legend>
         <label class="choix"><input type="radio" name="soleil" value="soleil"> ☀️ Plein soleil (plusieurs heures par jour)</label>
