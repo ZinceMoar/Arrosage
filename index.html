@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
+  <!-- Sécurité : la page ne peut charger que ses propres fichiers et ne contacter que le service météo. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Arrosage</title>
   <meta name="description" content="Mes rappels d'arrosage selon la saison et le type de plante">
@@ -17,6 +19,7 @@
   <header>
     <h1>💧 Arrosage</h1>
     <p id="saison" class="saison"></p>
+    <p id="meteo-resume" class="saison" hidden></p>
   </header>
 
   <main>
@@ -45,6 +48,16 @@
       <h3>Rappels dans mon agenda</h3>
       <p class="aide">Télécharge un fichier à ouvrir sur le téléphone : il ajoute à votre agenda un rappel à 9 h chaque jour d'arrosage, pour les 3 prochains mois. À refaire si vous ajoutez des plantes.</p>
       <button id="bouton-agenda" class="bouton">📅 Ajouter les rappels à mon agenda</button>
+
+      <h3>Météo</h3>
+      <p class="aide">Indiquez votre ville pour adapter les rappels à la météo : s'il a bien plu, les plantes dehors et non abritées attendent un peu ; s'il fait très chaud, l'arrosage est avancé d'un jour (plus tôt encore pour les plantes en plein soleil). Seul le nom de la ville est envoyé au service météo gratuit <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> : pas votre position, ni vos plantes. Sans internet, les rappels suivent simplement le calendrier habituel.</p>
+      <p id="ville-actuelle" class="aide" hidden></p>
+      <form id="formulaire-ville" class="ligne-ville">
+        <input id="champ-ville" name="ville" type="search" maxlength="80" autocomplete="address-level2" placeholder="Ex. : Lyon" aria-label="Nom de votre ville">
+        <button type="submit" class="bouton">🔎 Chercher</button>
+      </form>
+      <ul id="resultats-ville" class="resultats"></ul>
+      <button id="bouton-retirer-ville" class="bouton" hidden>Ne plus utiliser la météo</button>
 
       <h3>Hémisphère</h3>
       <label class="choix"><input type="radio" name="hemisphere" value="nord"> Nord (France, Europe…)</label>
@@ -80,6 +93,20 @@
       <label id="zone-perso" hidden>Arroser tous les
         <span class="ligne"><input name="joursPerso" type="number" min="1" max="365" inputmode="numeric"> jours (toute l'année)</span>
       </label>
+
+      <fieldset class="lieu">
+        <legend>Où est la plante ?</legend>
+        <label class="choix"><input type="radio" name="lieu" value="interieur"> 🏠 Dedans (dans la maison)</label>
+        <label class="choix"><input type="radio" name="lieu" value="abrite"> ☂️ Dehors, à l'abri de la pluie (balcon couvert, auvent…)</label>
+        <label class="choix"><input type="radio" name="lieu" value="exterieur"> 🌦️ Dehors, elle reçoit la pluie</label>
+      </fieldset>
+
+      <fieldset class="lieu">
+        <legend>Combien de soleil reçoit-elle ?</legend>
+        <label class="choix"><input type="radio" name="soleil" value="soleil"> ☀️ Plein soleil (plusieurs heures par jour)</label>
+        <label class="choix"><input type="radio" name="soleil" value="mi-ombre"> ⛅ Mi-ombre (un peu de soleil)</label>
+        <label class="choix"><input type="radio" name="soleil" value="ombre"> 🌥️ Ombre (presque jamais de soleil direct)</label>
+      </fieldset>
 
       <label>Dernier arrosage
         <input name="dernierArrosage" type="date" required>

@@ -2,7 +2,8 @@
 
 import { TYPES_DE_PLANTES, SAISONS } from "./plantes.js";
 import { chercher, reconnaitre } from "./catalogue.js";
-import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte } from "./calcul.js";
+import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, ajouterJours } from "./calcul.js";
+import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
 import { creerFichierAgenda } from "./agenda.js";
 import { creerExport, lireFichier, FichierInvalide } from "./sauvegarde.js";
 
@@ -14,9 +15,9 @@ const $ = (id) => document.getElementById(id);
 function charger() {
   try {
     const d = JSON.parse(localStorage.getItem(CLE));
-    if (d && Array.isArray(d.plantes)) return { hemisphere: "nord", ...d };
+    if (d && Array.isArray(d.plantes)) return { hemisphere: "nord", ...d, ville: villeValide(d.ville) };
   } catch {}
-  return { plantes: [], hemisphere: "nord" };
+  return { plantes: [], hemisphere: "nord", ville: null };
 }
 
 let donnees = charger();
@@ -28,6 +29,77 @@ function enregistrer() {
 }
 
 const aujourdhui = () => versTexte(new Date());
+
+// ---------- Météo ----------
+// La dernière météo reçue est gardée sur le téléphone. On la redemande toutes les 3 heures au plus.
+// Si elle a plus d'un jour (pas d'internet), on l'ignore : les rappels suivent le calendrier normal.
+
+const CLE_METEO = "arrosage-meteo";
+const RAFRAICHIR = 3 * 60 * 60 * 1000;
+const PERIMEE = 24 * 60 * 60 * 1000;
+const cleVille = (v) => (v ? `${v.latitude},${v.longitude}` : "");
+
+function meteoEnregistree() {
+  try {
+    const m = JSON.parse(localStorage.getItem(CLE_METEO));
+    if (m && m.ville === cleVille(donnees.ville) && typeof m.majLe === "number" && m.jours && typeof m.jours === "object") return m;
+  } catch {}
+  return null;
+}
+
+// Météo à utiliser pour les calculs, ou null (pas de ville, ou météo trop ancienne).
+function meteo() {
+  if (!donnees.ville) return null;
+  const m = meteoEnregistree();
+  return m && Date.now() - m.majLe < PERIMEE ? m : null;
+}
+
+let meteoEnCours = false;
+async function majMeteo(forcer = false) {
+  const ville = donnees.ville;
+  if (!ville || meteoEnCours || !navigator.onLine) return;
+  const m = meteoEnregistree();
+  if (!forcer && m && Date.now() - m.majLe < RAFRAICHIR) return;
+  meteoEnCours = true;
+  try {
+    const nouvelle = await chargerMeteo(ville);
+    if (cleVille(donnees.ville) !== cleVille(ville)) return; // la ville a changé entre-temps
+    localStorage.setItem(CLE_METEO, JSON.stringify({ ville: cleVille(ville), ...nouvelle }));
+    preparerNotifications();
+    afficher();
+  } catch {
+    // Pas grave : on garde la dernière météo connue, ou le calendrier normal.
+  } finally {
+    meteoEnCours = false;
+  }
+}
+
+function resumeMeteo() {
+  const m = meteo();
+  if (!m) return donnees.ville ? `📍 ${donnees.ville.nom} · météo indisponible, calendrier habituel` : "";
+  const j = m.jours[aujourdhui()];
+  if (!j) return "";
+  const morceaux = [`📍 ${donnees.ville.nom}`];
+  if (j.tmax !== null) morceaux.push(`🌡️ ${Math.round(j.tmax)} °C`);
+  if (j.pluie !== null) morceaux.push(j.pluie >= 1 ? `🌧️ ${Math.round(j.pluie)} mm de pluie` : "☀️ pas de pluie");
+  return morceaux.join(" · ");
+}
+
+// Explique en une phrase pourquoi la météo a changé la date d'arrosage.
+function texteRaisons(raisons) {
+  const pluie = raisons.find((r) => r.type === "pluie");
+  const chaleur = raisons.find((r) => r.type === "chaleur");
+  let textePluie = "";
+  if (pluie) {
+    const quand = pluie.jour === aujourdhui() ? "aujourd'hui" : pluie.jour === ajouterJours(aujourdhui(), -1) ? "hier" : texteDate(pluie.jour);
+    textePluie = `🌧️ il a plu ${quand} (${pluie.mm} mm)`;
+  }
+  const texteChaleur = chaleur ? `🌡️ forte chaleur (${chaleur.tmax} °C${chaleur.soleil ? ", plein soleil" : ""})` : "";
+  if (pluie && chaleur) return `${textePluie}, mais ${texteChaleur} : on arrose un jour plus tôt que prévu après la pluie`;
+  if (pluie) return `${textePluie} : arrosage repoussé`;
+  if (chaleur) return `${texteChaleur} : arrosage avancé d'un jour`;
+  return "";
+}
 
 // ---------- Affichage ----------
 
@@ -48,7 +120,7 @@ function frequence(plante, saison) {
   return n === 1 ? "tous les jours" : `tous les ${n} jours`;
 }
 
-function carte({ plante, prochaine, joursRestants }, saison) {
+function carte({ plante, prochaine, joursRestants, raisons }, saison) {
   const li = document.createElement("li");
   li.className = "carte" + (joursRestants < 0 ? " retard" : "");
 
@@ -65,6 +137,12 @@ function carte({ plante, prochaine, joursRestants }, saison) {
   detail.textContent = `${texteEcheance(joursRestants)} · ${frequence(plante, saison)}`;
   if (joursRestants > 1) detail.textContent += ` (${texteDate(prochaine)})`;
   infos.append(nom, detail);
+  if (raisons.length) {
+    const pourquoi = document.createElement("small");
+    pourquoi.className = "meteo-raison";
+    pourquoi.textContent = texteRaisons(raisons);
+    infos.append(pourquoi);
+  }
   infos.addEventListener("click", () => ouvrirFormulaire(plante));
 
   const arroser = document.createElement("button");
@@ -81,7 +159,12 @@ function afficher() {
   const saison = saisonDe(jour, donnees.hemisphere);
   $("saison").textContent = `${SAISONS[saison].emoji} ${SAISONS[saison].nom} · ${texteDate(jour)}`;
 
-  const liste = planning(donnees.plantes, jour, donnees.hemisphere);
+  const resume = resumeMeteo();
+  $("meteo-resume").textContent = resume;
+  $("meteo-resume").hidden = !resume;
+  afficherVille();
+
+  const liste = planning(donnees.plantes, jour, donnees.hemisphere, meteo());
   const aFaire = liste.filter((e) => e.joursRestants <= 0);
   const plusTard = liste.filter((e) => e.joursRestants > 0);
 
@@ -143,7 +226,11 @@ function majDetailType() {
   $("zone-perso").hidden = !formulaire.perso.checked;
   formulaire.joursPerso.required = formulaire.perso.checked;
 }
-formulaire.type.addEventListener("change", majDetailType);
+formulaire.type.addEventListener("change", () => {
+  // Pour une nouvelle plante, on propose dedans/dehors selon le type choisi.
+  if (!planteEnCours) formulaire.lieu.value = lieuDe({ type: formulaire.type.value });
+  majDetailType();
+});
 formulaire.perso.addEventListener("change", majDetailType);
 
 // ---------- Liste de plantes courantes sous le champ « Nom » ----------
@@ -157,6 +244,8 @@ function majTypeAuto() {
   const plante = typeChoisiAMain ? null : reconnaitre(formulaire.nom.value);
   if (plante) {
     formulaire.type.value = plante.type;
+    // Pour une nouvelle plante, on propose dedans/dehors selon le type trouvé.
+    if (!planteEnCours) formulaire.lieu.value = lieuDe({ type: plante.type });
     const t = TYPES_DE_PLANTES.find((x) => x.id === plante.type);
     $("texte-type-auto").textContent = `${t.emoji} Type : ${t.nom} (choisi automatiquement)`;
   }
@@ -212,6 +301,8 @@ function ouvrirFormulaire(plante = null) {
   formulaire.type.value = plante?.type ?? TYPES_DE_PLANTES[0].id;
   formulaire.perso.checked = Boolean(plante?.joursPerso);
   formulaire.joursPerso.value = plante?.joursPerso ?? "";
+  formulaire.lieu.value = lieuDe(plante ?? { type: formulaire.type.value });
+  formulaire.soleil.value = expositionDe(plante ?? {});
   formulaire.dernierArrosage.value = plante?.dernierArrosage ?? aujourdhui();
   formulaire.dernierArrosage.max = aujourdhui();
   // Plante déjà enregistrée avec un autre type que celui de la liste : on garde son choix.
@@ -227,6 +318,8 @@ formulaire.addEventListener("submit", () => {
     nom: formulaire.nom.value.trim(),
     type: formulaire.type.value,
     joursPerso: formulaire.perso.checked ? Number(formulaire.joursPerso.value) : null,
+    lieu: lieuDe({ type: formulaire.type.value, lieu: formulaire.lieu.value }),
+    soleil: expositionDe({ soleil: formulaire.soleil.value }),
     dernierArrosage: formulaire.dernierArrosage.value || aujourdhui(),
   };
   if (planteEnCours) {
@@ -256,6 +349,60 @@ document.querySelectorAll('input[name="hemisphere"]').forEach((r) =>
   r.addEventListener("change", () => { donnees.hemisphere = r.value; enregistrer(); })
 );
 
+// Choix de la ville (tapée par l'utilisateur ; aucune position GPS n'est demandée).
+function afficherVille() {
+  const v = donnees.ville;
+  $("ville-actuelle").hidden = !v;
+  $("ville-actuelle").textContent = v ? `Ville choisie : ${v.nom}${v.detail ? ` (${v.detail})` : ""} ✓` : "";
+  $("bouton-retirer-ville").hidden = !v;
+}
+
+$("formulaire-ville").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const nom = $("champ-ville").value.trim();
+  const zone = $("resultats-ville");
+  if (nom.length < 2) return message("Tapez le nom de votre ville.");
+  if (!navigator.onLine) return message("Pas de connexion internet : réessayez plus tard.");
+  zone.replaceChildren(Object.assign(document.createElement("li"), { className: "aide", textContent: "Recherche…" }));
+  let villes;
+  try {
+    villes = await chercherVille(nom);
+  } catch {
+    zone.replaceChildren();
+    return message("Le service météo ne répond pas : réessayez plus tard.");
+  }
+  if (!villes.length) {
+    zone.replaceChildren(Object.assign(document.createElement("li"), { className: "aide", textContent: "Aucune ville trouvée. Vérifiez l'orthographe." }));
+    return;
+  }
+  zone.replaceChildren(...villes.map((v) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "bouton";
+    const detail = document.createElement("small");
+    detail.textContent = v.detail ? ` · ${v.detail}` : "";
+    b.append(v.nom, detail);
+    b.addEventListener("click", () => {
+      donnees.ville = v;
+      zone.replaceChildren();
+      $("champ-ville").value = "";
+      enregistrer();
+      message(`Météo de ${v.nom} activée ✓`);
+      majMeteo(true);
+    });
+    li.append(b);
+    return li;
+  }));
+});
+
+$("bouton-retirer-ville").addEventListener("click", () => {
+  donnees.ville = null;
+  localStorage.removeItem(CLE_METEO);
+  enregistrer();
+  message("Météo désactivée : les rappels suivent le calendrier habituel.");
+});
+
 function telecharger(contenu, nomFichier, type) {
   const lien = document.createElement("a");
   lien.href = URL.createObjectURL(new Blob([contenu], { type }));
@@ -266,7 +413,7 @@ function telecharger(contenu, nomFichier, type) {
 
 $("bouton-agenda").addEventListener("click", () => {
   if (!donnees.plantes.length) return message("Ajoutez d'abord une plante.");
-  const jours = previsions(donnees.plantes, aujourdhui(), donnees.hemisphere, 90);
+  const jours = previsions(donnees.plantes, aujourdhui(), donnees.hemisphere, 90, meteo());
   telecharger(creerFichierAgenda(jours), "rappels-arrosage.ics", "text/calendar");
   message("Fichier téléchargé : ouvrez-le pour l'ajouter à votre agenda.");
 });
@@ -329,8 +476,9 @@ $("fichier-importer").addEventListener("change", async (e) => {
   if (!(await confirmerImport(lu.plantes))) return message("Import annulé : vos plantes n'ont pas changé.");
 
   const avant = donnees;
-  donnees = { ...donnees, hemisphere: lu.hemisphere, plantes: lu.plantes };
+  donnees = { ...donnees, hemisphere: lu.hemisphere, plantes: lu.plantes, ville: lu.ville ?? donnees.ville };
   enregistrer();
+  majMeteo();
   message(`${pluriel(lu.plantes.length)} importée${lu.plantes.length > 1 ? "s" : ""} ✓`, () => { donnees = avant; enregistrer(); });
 });
 
@@ -342,7 +490,7 @@ let enregistrementSW = null;
 
 async function preparerNotifications() {
   if (!("caches" in window)) return;
-  const jours = previsions(donnees.plantes, aujourdhui(), donnees.hemisphere, 60);
+  const jours = previsions(donnees.plantes, aujourdhui(), donnees.hemisphere, 60, meteo());
   const cache = await caches.open("arrosage-rappels");
   await cache.put("rappels.json", new Response(JSON.stringify(Object.fromEntries(jours))));
 }
@@ -388,7 +536,7 @@ async function notifierSiBesoin() {
   if (!enregistrementSW || !("Notification" in window) || Notification.permission !== "granted") return;
   const jour = aujourdhui();
   if (localStorage.getItem("arrosage-derniere-notif") === jour) return;
-  const aFaire = planning(donnees.plantes, jour, donnees.hemisphere).filter((e) => e.joursRestants <= 0);
+  const aFaire = planning(donnees.plantes, jour, donnees.hemisphere, meteo()).filter((e) => e.joursRestants <= 0);
   if (!aFaire.length || document.visibilityState === "visible") return;
   localStorage.setItem("arrosage-derniere-notif", jour);
   enregistrementSW.showNotification("Vos plantes ont soif 💧", {
@@ -415,6 +563,9 @@ if ("serviceWorker" in navigator) {
 let jourAffiche = aujourdhui();
 setInterval(() => {
   if (aujourdhui() !== jourAffiche) { jourAffiche = aujourdhui(); afficher(); preparerNotifications(); }
+  majMeteo();
   notifierSiBesoin();
 }, 60 * 1000);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") afficher(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { afficher(); majMeteo(); } });
+window.addEventListener("online", () => majMeteo());
+majMeteo();

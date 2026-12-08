@@ -112,7 +112,7 @@ dialog {
 dialog::backdrop { background: rgb(0 0 0 / 0.35); }
 dialog h2 { margin-top: 0; }
 dialog label:not(.choix) { display: block; margin: 12px 0 4px; font-weight: 600; }
-dialog input:not([type="checkbox"]), dialog select {
+dialog input:not([type="checkbox"]):not([type="radio"]), dialog select {
   display: block;
   width: 100%;
   margin-top: 4px;
@@ -158,3 +158,20 @@ dialog input:not([type="checkbox"]), dialog select {
 .suggestions small { color: var(--gris); }
 .type-auto { background: var(--vert-clair); border-radius: 10px; padding: 10px 12px; margin: 12px 0 4px; }
 .lien-simple { background: none; border: 0; padding: 0; color: var(--vert); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* Météo */
+.lieu { border: 0; padding: 0; margin: 12px 0 0; }
+.lieu legend { font-weight: 600; padding: 0; margin-bottom: 2px; }
+.ligne-ville { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ligne-ville input {
+  flex: 1;
+  min-width: 140px;
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid #c9d6cc;
+  border-radius: 999px;
+}
+.resultats { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 4px; }
+.resultats .bouton { width: 100%; text-align: left; font-weight: normal; margin: 0; border-radius: 10px; }
+.resultats .bouton small { color: var(--gris); }
+.meteo-raison { color: var(--vert); }
