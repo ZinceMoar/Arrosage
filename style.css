@@ -175,3 +175,7 @@ dialog input:not([type="checkbox"]):not([type="radio"]), dialog select {
 .resultats .bouton { width: 100%; text-align: left; font-weight: normal; margin: 0; border-radius: 10px; }
 .resultats .bouton small { color: var(--gris); }
 .meteo-raison { color: var(--vert); }
+
+/* Pot ou pleine terre */
+.zone-pot { border-left: 3px solid var(--vert-clair); padding-left: 12px; margin-top: 4px; }
+.conseil { background: #fff4e0; border-radius: 10px; padding: 8px 12px; font-size: 0.9rem; margin: 6px 0; }

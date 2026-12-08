@@ -3,7 +3,7 @@
 // l'envoyer par mail ou le mettre sur Drive, puis le réimporter sur un autre téléphone.
 
 import { TYPES_DE_PLANTES } from "./plantes.js";
-import { versTexte, depuisTexte, lieuDe, expositionDe } from "./calcul.js";
+import { versTexte, depuisTexte, lieuDe, expositionDe, cultureDe } from "./calcul.js";
 import { villeValide } from "./meteo.js";
 
 const FORMAT = "arrosage";
@@ -21,7 +21,8 @@ export function creerExport(donnees) {
       hemisphere: donnees.hemisphere,
       ville: donnees.ville ?? null,
       plantes: donnees.plantes.map((p) => ({
-        id: p.id, nom: p.nom, type: p.type, joursPerso: p.joursPerso ?? null, lieu: lieuDe(p), soleil: expositionDe(p), dernierArrosage: p.dernierArrosage,
+        id: p.id, nom: p.nom, type: p.type, joursPerso: p.joursPerso ?? null, lieu: lieuDe(p), soleil: expositionDe(p),
+        ...cultureDe(p), dernierArrosage: p.dernierArrosage,
       })),
     },
     null,
@@ -66,9 +67,11 @@ function verifierPlante(p, numero, aujourdhui) {
   // Lieu et soleil : absents des anciennes sauvegardes, on prend alors les valeurs par défaut.
   const lieu = lieuDe({ type: p.type, lieu: p.lieu });
   const soleil = expositionDe({ soleil: p.soleil });
+  // Pot ou pleine terre : absents des anciennes sauvegardes, valeurs par défaut (rappels inchangés).
+  const culture = cultureDe({ type: p.type, lieu, culture: p.culture, taillePot: p.taillePot, matierePot: p.matierePot, trouPot: p.trouPot });
 
   const id = typeof p.id === "string" && p.id ? p.id : null;
-  return { id, nom, type: p.type, joursPerso, lieu, soleil, dernierArrosage };
+  return { id, nom, type: p.type, joursPerso, lieu, soleil, ...culture, dernierArrosage };
 }
 
 // Lit un fichier choisi par l'utilisateur. Renvoie { hemisphere, ville, plantes } ou lève une erreur

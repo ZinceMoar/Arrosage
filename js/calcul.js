@@ -1,7 +1,7 @@
 // Calculs de dates : saison du jour, prochain arrosage, plantes à arroser.
 // Les dates sont gérées au format « AAAA-MM-JJ » (ex. 2026-12-07) pour éviter les soucis d'heure.
 
-import { TYPES_DE_PLANTES, METEO, LIEUX, EXPOSITIONS } from "./plantes.js";
+import { TYPES_DE_PLANTES, METEO, LIEUX, EXPOSITIONS, CULTURE, CULTURES, TAILLES_POT, MATIERES_POT } from "./plantes.js";
 
 const UN_JOUR = 24 * 60 * 60 * 1000;
 
@@ -45,9 +45,42 @@ export function typeDe(plante) {
 }
 
 // Nombre de jours entre deux arrosages pour cette plante, à cette saison.
+// La fréquence choisie à la main est gardée telle quelle ; sinon on ajuste selon le pot ou la pleine terre.
 export function intervalle(plante, saison) {
   if (plante.joursPerso) return plante.joursPerso;
-  return typeDe(plante).jours[saison];
+  const jours = typeDe(plante).jours[saison];
+  return Math.max(1, Math.round(jours * facteurCulture(plante)));
+}
+
+// Combien de fois plus (ou moins) de jours entre deux arrosages, par rapport aux repères du type.
+export function facteurCulture(plante) {
+  const t = typeDe(plante);
+  const { culture, taillePot, matierePot, trouPot } = cultureDe(plante);
+  let f = 1;
+  if (culture === "pleine-terre") {
+    if (!t.pleineTerre) f *= CULTURE.pleineTerre;
+  } else {
+    if (t.pleineTerre) f /= CULTURE.pleineTerre;
+    f *= CULTURE.taille[taillePot];
+    if (matierePot === "terre-cuite") f *= CULTURE.terreCuite;
+    if (!trouPot) f *= CULTURE.sansTrou;
+  }
+  return f;
+}
+
+// En pot ou en pleine terre, et comment est le pot. Les plantes enregistrées avant ce choix
+// prennent les valeurs par défaut (pot moyen en plastique avec un trou, ou pleine terre pour
+// « Arbuste ou plante en pleine terre ») : leurs rappels ne changent donc pas.
+// Une plante dedans est forcément en pot.
+export function cultureDe(plante) {
+  let culture = CULTURES.includes(plante.culture) ? plante.culture : typeDe(plante).pleineTerre ? "pleine-terre" : "pot";
+  if (lieuDe(plante) === "interieur") culture = "pot";
+  return {
+    culture,
+    taillePot: plante.taillePot in TAILLES_POT ? plante.taillePot : "moyen",
+    matierePot: plante.matierePot in MATIERES_POT ? plante.matierePot : "autre",
+    trouPot: plante.trouPot !== false,
+  };
 }
 
 // « interieur », « abrite » (dehors, à l'abri de la pluie) ou « exterieur » (dehors, sous la pluie).
@@ -66,7 +99,8 @@ export function expositionDe(plante) {
 // Sans météo : dernier arrosage + nombre de jours de la saison actuelle.
 // Avec météo (seulement si elle est disponible, sinon calendrier normal) :
 //   - plante dehors et non abritée : une bonne pluie depuis le dernier arrosage compte comme un arrosage ;
-//   - forte chaleur prévue avant l'arrosage : on l'avance d'un jour (seuil plus bas en plein soleil).
+//   - forte chaleur prévue avant l'arrosage : on l'avance d'un jour (seuil plus bas en plein soleil
+//     et pour un pot dehors, plus haut en pleine terre).
 // Renvoie { date, raisons } où raisons est une liste de { type: "pluie" | "chaleur", ... }.
 export function prochainDetaille(plante, aujourdhui, hemisphere, meteo) {
   const n = intervalle(plante, saisonDe(aujourdhui, hemisphere));
@@ -94,7 +128,9 @@ export function prochainDetaille(plante, aujourdhui, hemisphere, meteo) {
   // (jamais avant aujourd'hui, ni le jour même du dernier arrosage).
   const ecart = ecartEnJours(aujourdhui, date);
   if (ecart >= 1 && ecart <= METEO.joursAvance) {
-    const seuil = (lieu === "interieur" ? METEO.canicule : METEO.chaleur) + METEO.soleil[exposition];
+    let seuil = (lieu === "interieur" ? METEO.canicule : METEO.chaleur) + METEO.soleil[exposition];
+    const potDehors = lieu !== "interieur" && cultureDe(plante).culture === "pot";
+    if (lieu !== "interieur") seuil += potDehors ? METEO.pot : METEO.pleineTerre;
     let tmax = null;
     for (let j = aujourdhui; j <= date; j = ajouterJours(j, 1)) {
       const t = jours[j]?.tmax;
@@ -104,7 +140,7 @@ export function prochainDetaille(plante, aujourdhui, hemisphere, meteo) {
     const avance = ajouterJours(date, -1);
     if (tmax !== null && tmax >= seuil && avance >= auPlusTot) {
       date = avance;
-      raisons.push({ type: "chaleur", tmax: Math.round(tmax), soleil: exposition === "soleil" });
+      raisons.push({ type: "chaleur", tmax: Math.round(tmax), soleil: exposition === "soleil", pot: potDehors });
     }
   }
   return { date, raisons };
