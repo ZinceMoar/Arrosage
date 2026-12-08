@@ -11,7 +11,7 @@ export const TYPES_DE_PLANTES = [
   { id: "verte",      nom: "Plante verte d'intérieur (monstera, pothos, ficus…)", emoji: "🪴", jours: { printemps: 7,  ete: 5,  automne: 10, hiver: 14 } },
   { id: "tropicale",  nom: "Plante tropicale (calathea, fougère…)",               emoji: "🌿", jours: { printemps: 4,  ete: 3,  automne: 5,  hiver: 7 } },
   { id: "cactus",     nom: "Cactus",                                               emoji: "🌵", jours: { printemps: 14, ete: 10, automne: 21, hiver: 35 } },
-  { id: "succulente", nom: "Plante grasse / succulente (aloe vera, echeveria…)",   emoji: "🪨", jours: { printemps: 10, ete: 7,  automne: 14, hiver: 21 } },
+  { id: "succulente", nom: "Plante grasse / succulente (aloe vera, echeveria…)",   emoji: "🪷", jours: { printemps: 10, ete: 7,  automne: 14, hiver: 21 } },
   { id: "resistante", nom: "Plante très résistante (sansevieria, plante ZZ…)",     emoji: "💪", jours: { printemps: 14, ete: 10, automne: 21, hiver: 30 } },
   { id: "orchidee",   nom: "Orchidée",                                             emoji: "🌸", jours: { printemps: 7,  ete: 6,  automne: 10, hiver: 14 } },
   { id: "aromatique", nom: "Aromatique en pot (basilic, persil, menthe…)",         emoji: "🌱", jours: { printemps: 3,  ete: 1,  automne: 4,  hiver: 7 } },
