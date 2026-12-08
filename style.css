@@ -143,6 +143,22 @@ dialog input:not([type="checkbox"]):not([type="radio"]), dialog select {
 }
 .lien { background: none; border: 0; color: #9fe0b5; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 
+/* Liste de plantes proposée sous le nom */
+.zone-nom { position: relative; }
+.suggestions {
+  position: absolute; left: 0; right: 0; top: 100%; z-index: 5;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.15);
+  list-style: none; margin: 0; padding: 0;
+  max-height: 220px; overflow-y: auto;
+  border: 1px solid #cfd8d1; border-radius: 10px; background: white;
+}
+.suggestions li { padding: 10px 12px; border-bottom: 1px solid #eef2ee; cursor: pointer; }
+.suggestions li:last-child { border-bottom: 0; }
+.suggestions li:hover, .suggestions li[aria-selected="true"] { background: var(--vert-clair); }
+.suggestions small { color: var(--gris); }
+.type-auto { background: var(--vert-clair); border-radius: 10px; padding: 10px 12px; margin: 12px 0 4px; }
+.lien-simple { background: none; border: 0; padding: 0; color: var(--vert); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
 /* Météo */
 .lieu { border: 0; padding: 0; margin: 12px 0 0; }
 .lieu legend { font-weight: 600; padding: 0; margin-bottom: 2px; }

@@ -75,11 +75,16 @@
     <form id="formulaire-plante" method="dialog">
       <h2 id="titre-formulaire">Nouvelle plante</h2>
 
+      <div class="zone-nom">
       <label>Nom de la plante
-        <input name="nom" required maxlength="60" placeholder="Ex. : Monstera du salon">
+        <input name="nom" required maxlength="60" placeholder="Tapez ou choisissez : monstera, basilic…" autocomplete="off" role="combobox" aria-controls="suggestions" aria-expanded="false">
       </label>
+      <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+      </div>
+      <p class="aide">Choisissez dans la liste : le type est rempli tout seul. Vous pouvez ensuite ajouter un mot (ex. « Monstera du salon ») ou taper un autre nom.</p>
 
-      <label>Type de plante
+      <p id="type-auto" class="type-auto" hidden><span id="texte-type-auto"></span> <button type="button" id="bouton-changer-type" class="lien-simple">Changer</button></p>
+      <label id="zone-type">Type de plante
         <select name="type" id="choix-type"></select>
       </label>
       <p id="detail-type" class="aide"></p>

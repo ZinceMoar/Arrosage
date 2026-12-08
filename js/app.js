@@ -1,6 +1,7 @@
 // Fonctionnement de l'écran : affichage des plantes, formulaire, réglages.
 
 import { TYPES_DE_PLANTES, SAISONS } from "./plantes.js";
+import { chercher, reconnaitre } from "./catalogue.js";
 import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, ajouterJours } from "./calcul.js";
 import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
 import { creerFichierAgenda } from "./agenda.js";
@@ -232,6 +233,65 @@ formulaire.type.addEventListener("change", () => {
 });
 formulaire.perso.addEventListener("change", majDetailType);
 
+// ---------- Liste de plantes courantes sous le champ « Nom » ----------
+// Quand le nom correspond à une plante de la liste, le type est choisi tout seul
+// et la liste des types est cachée (bouton « Changer » pour la réafficher).
+
+const suggestions = $("suggestions");
+let typeChoisiAMain = false;
+
+function majTypeAuto() {
+  const plante = typeChoisiAMain ? null : reconnaitre(formulaire.nom.value);
+  if (plante) {
+    formulaire.type.value = plante.type;
+    // Pour une nouvelle plante, on propose dedans/dehors selon le type trouvé.
+    if (!planteEnCours) formulaire.lieu.value = lieuDe({ type: plante.type });
+    const t = TYPES_DE_PLANTES.find((x) => x.id === plante.type);
+    $("texte-type-auto").textContent = `${t.emoji} Type : ${t.nom} (choisi automatiquement)`;
+  }
+  $("type-auto").hidden = !plante;
+  $("zone-type").hidden = Boolean(plante);
+  majDetailType();
+}
+
+function afficherSuggestions() {
+  const trouvees = chercher(formulaire.nom.value);
+  suggestions.replaceChildren(...trouvees.map((p) => {
+    const t = TYPES_DE_PLANTES.find((x) => x.id === p.type);
+    const li = document.createElement("li");
+    li.setAttribute("role", "option");
+    li.append(`${t.emoji} ${p.nom} `);
+    li.addEventListener("click", () => choisirSuggestion(p));
+    return li;
+  }));
+  suggestions.hidden = trouvees.length === 0;
+  formulaire.nom.setAttribute("aria-expanded", String(!suggestions.hidden));
+}
+
+function cacherSuggestions() {
+  suggestions.hidden = true;
+  formulaire.nom.setAttribute("aria-expanded", "false");
+}
+
+function choisirSuggestion(p) {
+  formulaire.nom.value = p.nom;
+  typeChoisiAMain = false;
+  cacherSuggestions();
+  majTypeAuto();
+}
+
+formulaire.nom.addEventListener("input", () => { afficherSuggestions(); majTypeAuto(); });
+formulaire.nom.addEventListener("click", afficherSuggestions);
+formulaire.nom.addEventListener("blur", cacherSuggestions);
+// Empêche le champ de perdre la main (et la liste de disparaître) avant le clic sur une plante.
+suggestions.addEventListener("pointerdown", (e) => e.preventDefault());
+suggestions.addEventListener("mousedown", (e) => e.preventDefault());
+$("bouton-changer-type").addEventListener("click", () => {
+  typeChoisiAMain = true;
+  majTypeAuto();
+  formulaire.type.focus();
+});
+
 function ouvrirFormulaire(plante = null) {
   planteEnCours = plante;
   formulaire.reset();
@@ -245,7 +305,11 @@ function ouvrirFormulaire(plante = null) {
   formulaire.soleil.value = expositionDe(plante ?? {});
   formulaire.dernierArrosage.value = plante?.dernierArrosage ?? aujourdhui();
   formulaire.dernierArrosage.max = aujourdhui();
-  majDetailType();
+  // Plante déjà enregistrée avec un autre type que celui de la liste : on garde son choix.
+  const connue = plante && reconnaitre(plante.nom);
+  typeChoisiAMain = Boolean(connue && connue.type !== plante.type);
+  cacherSuggestions();
+  majTypeAuto();
   fenetre.showModal();
 }
 
