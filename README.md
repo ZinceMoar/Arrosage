@@ -10,14 +10,16 @@ Une petite application pour me rappeler d'arroser mes plantes selon la saison et
 - L'écran d'accueil montre ce qu'il faut arroser aujourd'hui (et ce qui est en retard), puis les prochains arrosages.
 - Un bouton « Arrosée » enregistre l'arrosage du jour.
 - Rappels : notifications (surtout sur Android avec Chrome) et fichier d'agenda à importer dans son téléphone.
-- Les données restent sur l'appareil (rien n'est envoyé sur internet). Dans « Rappels et réglages », on peut **exporter** sa liste de plantes dans un fichier (à garder sur Drive, dans un mail…) et l'**importer** plus tard, par exemple sur un nouveau téléphone.
+- **Météo (facultatif)** : dans les réglages, on tape le nom de sa ville. S'il a bien plu (5 mm ou plus), les plantes « dehors » attendent un peu ; s'il fait très chaud (30 °C dehors, 35 °C pour les plantes d'intérieur), l'arrosage est avancé d'un jour. Sans internet, le calendrier habituel s'applique. Seul le nom de la ville, puis sa position approximative, sont envoyés au service gratuit [Open-Meteo](https://open-meteo.com/) ; aucune position GPS n'est utilisée.
+- Les plantes restent sur l'appareil (elles ne sont jamais envoyées sur internet). Dans « Rappels et réglages », on peut **exporter** sa liste de plantes dans un fichier (à garder sur Drive, dans un mail…) et l'**importer** plus tard, par exemple sur un nouveau téléphone.
 
 ## Où modifier quoi
 
 | Fichier | Contenu |
 | --- | --- |
-| `js/plantes.js` | La liste des types de plantes et leurs fréquences d'arrosage par saison |
-| `js/calcul.js` | Les calculs de dates (saison, prochain arrosage) |
+| `js/plantes.js` | La liste des types de plantes, leurs fréquences d'arrosage par saison et les seuils météo (chaleur, pluie) |
+| `js/meteo.js` | La recherche de la ville et la récupération de la météo (Open-Meteo) |
+| `js/calcul.js` | Les calculs de dates (saison, prochain arrosage, ajustement selon la météo) |
 | `js/sauvegarde.js` | L'export et l'import de la liste des plantes (fichier .json) et la vérification du fichier importé |
 | `js/app.js` | Le fonctionnement de l'écran |
 | `index.html`, `style.css` | La page et son apparence |

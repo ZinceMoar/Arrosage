@@ -3,7 +3,8 @@
 // l'envoyer par mail ou le mettre sur Drive, puis le réimporter sur un autre téléphone.
 
 import { TYPES_DE_PLANTES } from "./plantes.js";
-import { versTexte, depuisTexte } from "./calcul.js";
+import { versTexte, depuisTexte, lieuDe } from "./calcul.js";
+import { villeValide } from "./meteo.js";
 
 const FORMAT = "arrosage";
 const VERSION_FORMAT = 1;
@@ -18,8 +19,9 @@ export function creerExport(donnees) {
       version: VERSION_FORMAT,
       exporteLe: new Date().toISOString(),
       hemisphere: donnees.hemisphere,
-      plantes: donnees.plantes.map(({ id, nom, type, joursPerso, dernierArrosage }) => ({
-        id, nom, type, joursPerso: joursPerso ?? null, dernierArrosage,
+      ville: donnees.ville ?? null,
+      plantes: donnees.plantes.map((p) => ({
+        id: p.id, nom: p.nom, type: p.type, joursPerso: p.joursPerso ?? null, lieu: lieuDe(p), dernierArrosage: p.dernierArrosage,
       })),
     },
     null,
@@ -61,11 +63,14 @@ function verifierPlante(p, numero, aujourdhui) {
   // Une date dans le futur n'a pas de sens : on la ramène à aujourd'hui.
   const dernierArrosage = p.dernierArrosage > aujourdhui ? aujourdhui : p.dernierArrosage;
 
+  // Dedans / dehors : absent des anciennes sauvegardes, on prend alors la valeur par défaut du type.
+  const lieu = p.lieu === "interieur" || p.lieu === "exterieur" ? p.lieu : lieuDe({ type: p.type });
+
   const id = typeof p.id === "string" && p.id ? p.id : null;
-  return { id, nom, type: p.type, joursPerso, dernierArrosage };
+  return { id, nom, type: p.type, joursPerso, lieu, dernierArrosage };
 }
 
-// Lit un fichier choisi par l'utilisateur. Renvoie { hemisphere, plantes } ou lève une erreur
+// Lit un fichier choisi par l'utilisateur. Renvoie { hemisphere, ville, plantes } ou lève une erreur
 // dont le message explique le problème en français.
 export async function lireFichier(fichier, aujourdhui) {
   if (fichier.size > TAILLE_MAX) throw new FichierInvalide("Ce fichier est trop gros pour être une sauvegarde de plantes.");
@@ -97,7 +102,9 @@ export async function lireFichier(fichier, aujourdhui) {
   }
 
   const hemisphere = contenu.hemisphere === "sud" ? "sud" : "nord";
-  return { hemisphere, plantes };
+  // Ville pour la météo (absente des anciennes sauvegardes : on garde alors celle du téléphone).
+  const ville = villeValide(contenu.ville);
+  return { hemisphere, ville, plantes };
 }
 
 export { FichierInvalide };

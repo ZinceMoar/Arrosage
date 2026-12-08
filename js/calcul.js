@@ -1,7 +1,7 @@
 // Calculs de dates : saison du jour, prochain arrosage, plantes à arroser.
 // Les dates sont gérées au format « AAAA-MM-JJ » (ex. 2026-12-07) pour éviter les soucis d'heure.
 
-import { TYPES_DE_PLANTES } from "./plantes.js";
+import { TYPES_DE_PLANTES, METEO } from "./plantes.js";
 
 const UN_JOUR = 24 * 60 * 60 * 1000;
 
@@ -50,30 +50,82 @@ export function intervalle(plante, saison) {
   return typeDe(plante).jours[saison];
 }
 
-// Date du prochain arrosage : dernier arrosage + nombre de jours de la saison actuelle.
-export function prochainArrosage(plante, aujourdhui, hemisphere) {
-  const saison = saisonDe(aujourdhui, hemisphere);
-  return ajouterJours(plante.dernierArrosage, intervalle(plante, saison));
+// « interieur » ou « exterieur ». Les plantes enregistrées avant ce choix prennent la valeur
+// par défaut de leur type.
+export function lieuDe(plante) {
+  if (plante.lieu === "interieur" || plante.lieu === "exterieur") return plante.lieu;
+  return typeDe(plante).dehors ? "exterieur" : "interieur";
+}
+
+// Date du prochain arrosage, avec la raison si la météo l'a changée.
+// Sans météo : dernier arrosage + nombre de jours de la saison actuelle.
+// Avec météo (seulement si elle est disponible, sinon calendrier normal) :
+//   - plante du dehors : une bonne pluie depuis le dernier arrosage compte comme un arrosage ;
+//   - forte chaleur prévue avant l'arrosage : on l'avance d'un jour.
+// Renvoie { date, raisons } où raisons est une liste de { type: "pluie" | "chaleur", ... }.
+export function prochainDetaille(plante, aujourdhui, hemisphere, meteo) {
+  const n = intervalle(plante, saisonDe(aujourdhui, hemisphere));
+  let date = ajouterJours(plante.dernierArrosage, n);
+  const raisons = [];
+  const jours = meteo?.jours;
+  if (!jours) return { date, raisons };
+  const dehors = lieuDe(plante) === "exterieur";
+
+  // Pluie : on prend le jour de bonne pluie le plus récent après le dernier arrosage.
+  if (dehors) {
+    const pluvieux = Object.keys(jours)
+      .filter((j) => j > plante.dernierArrosage && j <= aujourdhui && jours[j].pluie >= METEO.pluie)
+      .sort();
+    const jourPluie = pluvieux.at(-1);
+    if (jourPluie && ajouterJours(jourPluie, n) > date) {
+      date = ajouterJours(jourPluie, n);
+      raisons.push({ type: "pluie", jour: jourPluie, mm: Math.round(jours[jourPluie].pluie) });
+    }
+  }
+
+  // Chaleur : si l'arrosage est prévu bientôt et qu'il fait très chaud d'ici là, on l'avance d'un jour
+  // (jamais avant aujourd'hui, ni le jour même du dernier arrosage).
+  const ecart = ecartEnJours(aujourdhui, date);
+  if (ecart >= 1 && ecart <= METEO.joursAvance) {
+    const seuil = dehors ? METEO.chaleur : METEO.canicule;
+    let tmax = null;
+    for (let j = aujourdhui; j <= date; j = ajouterJours(j, 1)) {
+      const t = jours[j]?.tmax;
+      if (typeof t === "number" && (tmax === null || t > tmax)) tmax = t;
+    }
+    const auPlusTot = [aujourdhui, ajouterJours(plante.dernierArrosage, 1)].sort().at(-1);
+    const avance = ajouterJours(date, -1);
+    if (tmax !== null && tmax >= seuil && avance >= auPlusTot) {
+      date = avance;
+      raisons.push({ type: "chaleur", tmax: Math.round(tmax) });
+    }
+  }
+  return { date, raisons };
+}
+
+export function prochainArrosage(plante, aujourdhui, hemisphere, meteo) {
+  return prochainDetaille(plante, aujourdhui, hemisphere, meteo).date;
 }
 
 // Renvoie les plantes avec leur prochaine date et le nombre de jours restants
 // (0 = aujourd'hui, négatif = en retard), triées de la plus urgente à la moins urgente.
-export function planning(plantes, aujourdhui, hemisphere) {
+export function planning(plantes, aujourdhui, hemisphere, meteo) {
   return plantes
     .map((p) => {
-      const prochaine = prochainArrosage(p, aujourdhui, hemisphere);
-      return { plante: p, prochaine, joursRestants: ecartEnJours(aujourdhui, prochaine) };
+      const { date: prochaine, raisons } = prochainDetaille(p, aujourdhui, hemisphere, meteo);
+      return { plante: p, prochaine, raisons, joursRestants: ecartEnJours(aujourdhui, prochaine) };
     })
     .sort((a, b) => a.joursRestants - b.joursRestants || a.plante.nom.localeCompare(b.plante.nom));
 }
 
 // Prévoit les arrosages des prochains jours (en supposant qu'on arrose à chaque fois à la bonne date).
 // Sert à créer les rappels dans l'agenda du téléphone.
-export function previsions(plantes, aujourdhui, hemisphere, nombreDeJours = 365) {
+// Seul le prochain arrosage tient compte de la météo (on ne la connaît que pour quelques jours).
+export function previsions(plantes, aujourdhui, hemisphere, nombreDeJours = 365, meteo = null) {
   const fin = ajouterJours(aujourdhui, nombreDeJours);
   const parJour = new Map();
   for (const p of plantes) {
-    let date = prochainArrosage(p, aujourdhui, hemisphere);
+    let date = prochainArrosage(p, aujourdhui, hemisphere, meteo);
     if (date < aujourdhui) date = aujourdhui;
     while (date <= fin) {
       if (!parJour.has(date)) parJour.set(date, []);
