@@ -12,14 +12,14 @@ export const TYPES_DE_PLANTES = [
   { id: "tropicale",  nom: "Plante tropicale (calathea, fougère…)",               emoji: "🌿", jours: { printemps: 4,  ete: 3,  automne: 5,  hiver: 7 } },
   { id: "cactus",     nom: "Cactus",                                               emoji: "🌵", jours: { printemps: 14, ete: 10, automne: 21, hiver: 35 } },
   { id: "succulente", nom: "Plante grasse / succulente (aloe vera, echeveria…)",   emoji: "🪨", jours: { printemps: 10, ete: 7,  automne: 14, hiver: 21 } },
-  { id: "resistante", nom: "Plante très résistante (sansevieria, plante ZZ…)",     emoji: "🗡️", jours: { printemps: 14, ete: 10, automne: 21, hiver: 30 } },
+  { id: "resistante", nom: "Plante très résistante (sansevieria, plante ZZ…)",     emoji: "💪", jours: { printemps: 14, ete: 10, automne: 21, hiver: 30 } },
   { id: "orchidee",   nom: "Orchidée",                                             emoji: "🌸", jours: { printemps: 7,  ete: 6,  automne: 10, hiver: 14 } },
   { id: "aromatique", nom: "Aromatique en pot (basilic, persil, menthe…)",         emoji: "🌱", jours: { printemps: 3,  ete: 1,  automne: 4,  hiver: 7 } },
   { id: "fleurie",    nom: "Fleurs de balcon (géranium, pétunia…)",                emoji: "🌺", jours: { printemps: 3,  ete: 1,  automne: 4,  hiver: 14 }, dehors: true },
   { id: "agrume",     nom: "Agrume en pot (citronnier, oranger…)",                 emoji: "🍋", jours: { printemps: 5,  ete: 3,  automne: 7,  hiver: 14 } },
-  { id: "bonsai",     nom: "Bonsaï",                                               emoji: "🌳", jours: { printemps: 3,  ete: 2,  automne: 4,  hiver: 7 } },
+  { id: "bonsai",     nom: "Bonsaï",                                               emoji: "🎍", jours: { printemps: 3,  ete: 2,  automne: 4,  hiver: 7 } },
   { id: "potager",    nom: "Légume du potager (tomate, courgette…)",               emoji: "🍅", jours: { printemps: 3,  ete: 2,  automne: 5,  hiver: 14 }, dehors: true },
-  { id: "exterieur",  nom: "Arbuste ou plante en pleine terre",                    emoji: "🌲", jours: { printemps: 10, ete: 5,  automne: 14, hiver: 30 }, dehors: true, pleineTerre: true },
+  { id: "exterieur",  nom: "Arbuste ou plante en pleine terre",                    emoji: "🌳", jours: { printemps: 10, ete: 5,  automne: 14, hiver: 30 }, dehors: true, pleineTerre: true },
 ];
 
 export const SAISONS = {
