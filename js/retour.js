@@ -5,6 +5,8 @@
 // du navigateur. Le bouton retour enlève cette fausse page (événement « popstate ») :
 // on en profite pour fermer la fenêtre du dessus. Si la fenêtre est fermée autrement
 // (Annuler, Enregistrer…), on retire nous-mêmes la fausse page.
+//
+// Toucher à côté d'une fenêtre (sur la zone grisée) la ferme aussi, comme le bouton retour.
 
 const ouvertes = []; // fenêtres ouvertes, la dernière est celle du dessus
 let pageAjoutee = false; // notre fausse page est-elle dans l'historique ?
@@ -50,6 +52,25 @@ export function activerBoutonRetour() {
   }
   document.addEventListener("close", (e) => {
     if (e.target instanceof HTMLDialogElement) fermeture(e.target);
+  }, true);
+
+  // Toucher la zone grisée autour d'une fenêtre = la fermer (sans rien enregistrer).
+  // On vérifie que le doigt s'est posé ET relevé hors de la fenêtre : glisser depuis
+  // l'intérieur (pour faire défiler ou sélectionner du texte) ne ferme rien.
+  let posePasDedans = null;
+  const horsFenetre = (e, d) => {
+    if (e.target !== d) return false; // un élément de la fenêtre a été touché
+    const r = d.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  document.addEventListener("pointerdown", (e) => {
+    const d = e.target;
+    posePasDedans = d instanceof HTMLDialogElement && d.open && horsFenetre(e, d) ? d : null;
+  }, true);
+  document.addEventListener("click", (e) => {
+    const d = posePasDedans;
+    posePasDedans = null;
+    if (d && d.open && horsFenetre(e, d)) d.close();
   }, true);
 
   // Réglages repliables (<details>) : ouverts = à refermer avec retour.
