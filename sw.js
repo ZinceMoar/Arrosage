@@ -2,7 +2,7 @@
 // 1) Il garde une copie de l'appli pour qu'elle s'ouvre même sans internet.
 // 2) Quand le téléphone le réveille (Chrome sur Android, appli installée), il affiche un rappel.
 
-const VERSION = "arrosage-v6";
+const VERSION = "arrosage-v7";
 const FICHIERS = [
   "./",
   "index.html",
@@ -39,7 +39,7 @@ self.addEventListener("fetch", (e) => {
   // Les demandes à d'autres sites (la météo) passent directement, sans copie locale.
   if (new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request.url, { cache: "no-cache" }) // « no-cache » : toujours demander la dernière version au site
       .then((reponse) => {
         if (reponse.ok && new URL(e.request.url).origin === location.origin) {
           const copie = reponse.clone();
