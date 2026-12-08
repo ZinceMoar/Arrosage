@@ -3,7 +3,7 @@
 // l'envoyer par mail ou le mettre sur Drive, puis le réimporter sur un autre téléphone.
 
 import { TYPES_DE_PLANTES } from "./plantes.js";
-import { versTexte, depuisTexte, lieuDe, expositionDe, cultureDe, historiqueDe, HISTORIQUE_MAX } from "./calcul.js";
+import { versTexte, depuisTexte, ajouterJours, lieuDe, expositionDe, cultureDe, historiqueDe, HISTORIQUE_MAX, reportDe } from "./calcul.js";
 import { villeValide } from "./meteo.js";
 
 const FORMAT = "arrosage";
@@ -23,6 +23,7 @@ export function creerExport(donnees) {
       plantes: donnees.plantes.map((p) => ({
         id: p.id, nom: p.nom, type: p.type, joursPerso: p.joursPerso ?? null, lieu: lieuDe(p), soleil: expositionDe(p),
         ...cultureDe(p), dernierArrosage: p.dernierArrosage, historique: historiqueDe(p),
+        report: reportDe(p) ? p.report : null, repousses: Array.isArray(p.repousses) ? p.repousses : [],
       })),
     },
     null,
@@ -76,8 +77,17 @@ function verifierPlante(p, numero, aujourdhui) {
     historique: Array.isArray(p.historique) ? p.historique.slice(0, HISTORIQUE_MAX * 2).filter((d) => dateValide(d) && d <= aujourdhui) : [],
   });
 
+  // Arrosage repoussé et arrosages repoussés (pour l'apprentissage) : absents des anciennes sauvegardes.
+  // Un report ne compte que s'il suit bien le dernier arrosage (et pas plus de 2 mois après).
+  let report = null;
+  const r = p.report;
+  if (r && typeof r === "object" && r.de === dernierArrosage && dateValide(r.au) && r.au > dernierArrosage && r.au <= ajouterJours(aujourdhui, 60)) {
+    report = { de: r.de, au: r.au };
+  }
+  const repousses = Array.isArray(p.repousses) ? p.repousses.filter((d) => typeof d === "string" && historique.includes(d)) : [];
+
   const id = typeof p.id === "string" && p.id ? p.id : null;
-  return { id, nom, type: p.type, joursPerso, lieu, soleil, ...culture, dernierArrosage, historique };
+  return { id, nom, type: p.type, joursPerso, lieu, soleil, ...culture, dernierArrosage, historique, report, repousses: [...new Set(repousses)] };
 }
 
 // Lit un fichier choisi par l'utilisateur. Renvoie { hemisphere, ville, plantes } ou lève une erreur

@@ -68,3 +68,12 @@ export const EXPOSITIONS = {
   "mi-ombre": "mi-ombre",
   ombre:      "ombre",
 };
+
+// Apprentissage par plante : quand on repousse un arrosage (terre encore humide), l'appli apprend
+// que cette plante peut attendre plus longtemps. Le nombre de jours conseillé est multiplié par
+// un coefficient appris, entre « min » et « max ».
+export const APPRENTISSAGE = {
+  poids: 0.5, // à chaque arrosage repoussé, on fait la moitié du chemin vers ce qui a été observé
+  min: 1,     // jamais plus souvent que conseillé (trop d'eau est le premier danger pour une plante)
+  max: 2,     // au plus deux fois plus de jours entre deux arrosages
+};

@@ -156,10 +156,25 @@
     </form>
   </dialog>
 
+  <dialog id="fenetre-report" class="menu">
+    <form method="dialog">
+      <h2 id="titre-report"></h2>
+      <p class="aide">La terre est encore humide ? Repoussez l'arrosage. L'appli s'en souviendra pour les prochaines fois.</p>
+      <button type="button" data-jours="1" class="bouton large">+ 1 jour <small></small></button>
+      <button type="button" data-jours="2" class="bouton large">+ 2 jours <small></small></button>
+      <button type="button" data-jours="3" class="bouton large">+ 3 jours <small></small></button>
+      <button class="bouton large">Annuler</button>
+    </form>
+  </dialog>
+
   <dialog id="fenetre-historique">
     <form method="dialog">
       <h2 id="titre-historique"></h2>
       <p id="resume-historique" class="aide"></p>
+      <div id="zone-appris" class="appris" hidden>
+        <p id="texte-appris"></p>
+        <button type="button" id="bouton-oublier" class="lien-simple">Revenir aux jours conseillés</button>
+      </div>
       <ul id="liste-historique" class="historique"></ul>
       <p class="aide">L'appli garde les 50 derniers arrosages. Ceux d'avant cette mise à jour n'ont pas été notés, sauf le dernier.</p>
       <div class="actions">

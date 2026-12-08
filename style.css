@@ -91,6 +91,9 @@ h3 { font-size: 1rem; margin: 20px 0 4px; }
 .bouton.large { width: 100%; margin-top: 24px; padding: 14px; font-size: 1.05rem; }
 .bouton.arroser { background: var(--vert-clair); border-color: transparent; color: var(--vert); white-space: nowrap; margin: 0; }
 .bouton:active { transform: scale(0.97); }
+.boutons-carte { display: flex; gap: 6px; align-items: center; }
+.bouton.plus-tard { margin: 0; padding-left: 10px; padding-right: 10px; }
+.menu .bouton[data-jours] small { color: var(--gris); font-weight: normal; margin-left: 6px; }
 
 .reglages {
   margin-top: 28px;
@@ -187,3 +190,5 @@ dialog input:not([type="checkbox"]):not([type="radio"]), dialog select {
 .historique li:last-child { border-bottom: 0; }
 .historique strong::first-letter { text-transform: uppercase; }
 .historique small { color: var(--gris); }
+.appris { background: var(--vert-clair); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.appris p { margin: 0 0 4px; }
