@@ -2,7 +2,7 @@
 // 1) Il garde une copie de l'appli pour qu'elle s'ouvre même sans internet.
 // 2) Quand le téléphone le réveille (Chrome sur Android, appli installée), il affiche un rappel.
 
-const VERSION = "arrosage-v1";
+const VERSION = "arrosage-v2";
 const FICHIERS = [
   "./",
   "index.html",
@@ -12,6 +12,7 @@ const FICHIERS = [
   "js/calcul.js",
   "js/plantes.js",
   "js/agenda.js",
+  "js/sauvegarde.js",
   "icones/icone.svg",
   "icones/icone-192.png",
   "icones/icone-512.png",

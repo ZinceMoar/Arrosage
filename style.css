@@ -127,6 +127,7 @@ dialog input:not([type="checkbox"]), dialog select {
 .ligne input { width: 90px !important; display: inline-block !important; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; margin-top: 20px; gap: 4px; }
 .espace { flex: 1; }
+.apercu { max-height: 40vh; overflow-y: auto; padding-left: 20px; margin: 8px 0; }
 
 .message {
   position: fixed;
