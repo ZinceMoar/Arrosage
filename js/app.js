@@ -6,6 +6,9 @@ import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTe
 import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
 import { creerFichierAgenda } from "./agenda.js";
 import { creerExport, lireFichier, FichierInvalide } from "./sauvegarde.js";
+import { activerBoutonRetour } from "./retour.js";
+
+activerBoutonRetour();
 
 const CLE = "arrosage-donnees";
 const $ = (id) => document.getElementById(id);
