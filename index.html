@@ -175,11 +175,25 @@
         <p id="texte-appris"></p>
         <button type="button" id="bouton-oublier" class="lien-simple">Revenir aux jours conseillés</button>
       </div>
+      <p id="info-historique" class="type-auto" role="status" hidden></p>
       <ul id="liste-historique" class="historique"></ul>
-      <p class="aide">L'appli garde les 50 derniers arrosages. Ceux d'avant cette mise à jour n'ont pas été notés, sauf le dernier.</p>
+      <p class="aide">L'appli garde les 50 derniers arrosages. Ceux d'avant cette mise à jour n'ont pas été notés, sauf le dernier. Appuyez sur 🗑️ pour supprimer une date notée par erreur.</p>
       <div class="actions">
         <span class="espace"></span>
         <button class="bouton principal">Fermer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="fenetre-supprimer">
+    <form method="dialog">
+      <h2>🗑️ Supprimer la plante ?</h2>
+      <p id="texte-supprimer"></p>
+      <p class="aide">Son historique d'arrosage sera supprimé aussi.</p>
+      <div class="actions">
+        <span class="espace"></span>
+        <button value="non" class="bouton">Annuler</button>
+        <button value="oui" class="bouton danger">Supprimer</button>
       </div>
     </form>
   </dialog>
