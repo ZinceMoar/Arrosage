@@ -213,6 +213,21 @@ export function historiqueApres(plante, nouvelleDate) {
   return trierHistorique([...dates, nouvelleDate]);
 }
 
+// Ce qui change dans une plante quand on retire une date de son historique (erreur de saisie).
+// Le dernier arrosage devient la date la plus récente qui reste ; un report fait après la date
+// retirée n'a plus de sens et est effacé. On ne peut pas retirer la seule date restante.
+export function sansDate(plante, date) {
+  const historique = historiqueDe(plante).filter((d) => d !== date);
+  if (!historique.length) return null;
+  const dernierArrosage = historique[0];
+  return {
+    dernierArrosage,
+    historique,
+    report: dernierArrosage === plante.dernierArrosage ? plante.report ?? null : null,
+    repousses: (Array.isArray(plante.repousses) ? plante.repousses : []).filter((d) => historique.includes(d)),
+  };
+}
+
 // ---------- Repousser un arrosage (terre encore humide) ----------
 // plante.report = { de: date du dernier arrosage, au: nouvelle date prévue }.
 // Il ne vaut que tant qu'on n'a pas arrosé de nouveau (sinon il est ignoré).

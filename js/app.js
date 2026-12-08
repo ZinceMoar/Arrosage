@@ -2,7 +2,7 @@
 
 import { TYPES_DE_PLANTES, SAISONS } from "./plantes.js";
 import { chercher, reconnaitre } from "./catalogue.js";
-import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, cultureDe, ajouterJours, ecartEnJours, historiqueDe, apresArrosage, dateRepoussee, reportDe, facteurAppris } from "./calcul.js";
+import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, cultureDe, ajouterJours, ecartEnJours, historiqueDe, apresArrosage, sansDate, dateRepoussee, reportDe, facteurAppris } from "./calcul.js";
 import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
 import { creerFichierAgenda } from "./agenda.js";
 import { creerExport, lireFichier, FichierInvalide } from "./sauvegarde.js";
@@ -169,7 +169,79 @@ function carte({ plante, prochaine, joursRestants, raisons }, saison) {
   boutons.append(arroser, plusTard);
 
   li.append(emoji, infos, boutons);
+  activerGlissement(li, plante);
   return li;
+}
+
+// ---------- Glisser une plante vers la gauche ou la droite pour la supprimer ----------
+// Le glissement doit dépasser un tiers de la largeur ; une fenêtre demande ensuite confirmation.
+// Faire défiler la liste de haut en bas reste possible (seuls les gestes horizontaux comptent).
+
+function activerGlissement(li, plante) {
+  let depart = null;
+  let dx = 0;
+  let glisse = false;
+  const remettre = () => {
+    li.classList.remove("glisse", "vers-gauche", "vers-droite");
+    li.style.removeProperty("--dx");
+    depart = null;
+  };
+  li.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    depart = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    dx = 0;
+    glisse = false;
+  });
+  li.addEventListener("pointermove", (e) => {
+    if (!depart || e.pointerId !== depart.id) return;
+    const ddx = e.clientX - depart.x;
+    const ddy = e.clientY - depart.y;
+    if (!glisse) {
+      if (Math.abs(ddy) > 12 && Math.abs(ddy) > Math.abs(ddx)) { depart = null; return; } // défilement
+      if (Math.abs(ddx) < 12) return;
+      glisse = true;
+      li.setPointerCapture(e.pointerId);
+      li.classList.add("glisse");
+    }
+    dx = ddx;
+    li.style.setProperty("--dx", `${dx}px`);
+    li.classList.toggle("vers-gauche", dx < 0);
+    li.classList.toggle("vers-droite", dx > 0);
+  });
+  const fin = () => {
+    if (!depart) return;
+    const assez = glisse && Math.abs(dx) > li.offsetWidth / 3;
+    if (glisse) {
+      // Empêche le « clic » qui suit le relâchement d'ouvrir le menu de la plante.
+      const bloquer = (e) => { e.stopPropagation(); e.preventDefault(); };
+      li.addEventListener("click", bloquer, { capture: true, once: true });
+      setTimeout(() => li.removeEventListener("click", bloquer, { capture: true }), 300);
+    }
+    if (assez) {
+      demanderSuppression(plante).then((oui) => { if (oui) supprimerPlante(plante); else remettre(); });
+      depart = null;
+    } else {
+      remettre();
+    }
+  };
+  li.addEventListener("pointerup", fin);
+  li.addEventListener("pointercancel", remettre);
+}
+
+function demanderSuppression(plante) {
+  const f = $("fenetre-supprimer");
+  $("texte-supprimer").textContent = `Supprimer « ${plante.nom} » de la liste ?`;
+  f.returnValue = "";
+  f.showModal();
+  return new Promise((ok) => f.addEventListener("close", () => ok(f.returnValue === "oui"), { once: true }));
+}
+
+function supprimerPlante(plante) {
+  const position = donnees.plantes.indexOf(plante);
+  if (position < 0) return;
+  donnees.plantes.splice(position, 1);
+  enregistrer();
+  message(`${plante.nom} : supprimée`, () => { donnees.plantes.splice(position, 0, plante); enregistrer(); });
 }
 
 function afficher() {
@@ -283,6 +355,7 @@ function ouvrirHistorique(plante) {
   const dates = historiqueDe(plante);
   const jour = aujourdhui();
   $("titre-historique").textContent = `📜 ${plante.nom}`;
+  $("info-historique").hidden = true;
   $("resume-historique").textContent = dates.length > 1
     ? `${dates.length} arrosages enregistrés.`
     : "Un seul arrosage enregistré pour l'instant.";
@@ -309,10 +382,57 @@ function ouvrirHistorique(plante) {
       const ecart = ecartEnJours(precedente, d);
       detail.textContent += ` · ${ecart === 1 ? "1 jour" : `${ecart} jours`} après le précédent`;
     }
-    li.append(date, detail);
+    const texte = document.createElement("div");
+    texte.className = "texte";
+    texte.append(date, detail);
+    li.append(texte);
+    // On ne peut pas retirer la seule date : il faut toujours un dernier arrosage.
+    if (dates.length > 1) li.append(boutonSupprimerDate(plante, d, li));
     return li;
   }));
-  $("fenetre-historique").showModal();
+  if (!$("fenetre-historique").open) $("fenetre-historique").showModal();
+}
+
+// Bouton 🗑️ à côté d'une date. Un premier appui demande confirmation sur la ligne même.
+function boutonSupprimerDate(plante, date, li) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "bouton supprimer-date";
+  b.textContent = "🗑️";
+  b.title = b.ariaLabel = "Supprimer cette date";
+  b.addEventListener("click", () => {
+    const zone = document.createElement("div");
+    zone.className = "confirmer-date";
+    const question = document.createElement("span");
+    question.textContent = "Supprimer cette date ?";
+    const oui = Object.assign(document.createElement("button"), { type: "button", className: "bouton danger", textContent: "Supprimer" });
+    const non = Object.assign(document.createElement("button"), { type: "button", className: "bouton", textContent: "Non" });
+    non.addEventListener("click", () => zone.replaceWith(b));
+    oui.addEventListener("click", () => supprimerDate(plante, date));
+    zone.append(question, oui, non);
+    b.replaceWith(zone);
+    li.classList.add("a-confirmer");
+  });
+  return b;
+}
+
+function supprimerDate(plante, date) {
+  const changement = sansDate(plante, date);
+  if (!changement) return;
+  const avant = etatArrosage(plante);
+  Object.assign(plante, changement);
+  enregistrer();
+  ouvrirHistorique(plante);
+  // La fenêtre d'historique cache le bandeau du bas : on confirme (avec « Annuler ») dans la fenêtre.
+  const info = $("info-historique");
+  const annuler = Object.assign(document.createElement("button"), { type: "button", className: "lien-simple", textContent: "Annuler" });
+  annuler.addEventListener("click", () => {
+    Object.assign(plante, avant);
+    enregistrer();
+    ouvrirHistorique(plante);
+  });
+  info.replaceChildren(`🗑️ Arrosage du ${texteDate(date)} supprimé. `, annuler);
+  info.hidden = false;
 }
 
 $("bouton-oublier").addEventListener("click", () => {
@@ -509,12 +629,8 @@ formulaire.addEventListener("submit", () => {
 $("bouton-annuler").addEventListener("click", () => fenetre.close());
 $("bouton-ajouter").addEventListener("click", () => ouvrirFormulaire());
 $("bouton-supprimer").addEventListener("click", () => {
-  const plante = planteEnCours;
-  const position = donnees.plantes.indexOf(plante);
-  donnees.plantes.splice(position, 1);
   fenetre.close();
-  enregistrer();
-  message(`${plante.nom} : supprimée`, () => { donnees.plantes.splice(position, 0, plante); enregistrer(); });
+  supprimerPlante(planteEnCours);
 });
 
 // ---------- Réglages ----------
