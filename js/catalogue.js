@@ -11,10 +11,12 @@ const PAR_TYPE = {
     "Schefflera", "Croton", "Alocasia", "Dieffenbachia", "Aglaonema", "Syngonium",
     "Bégonia", "Hoya", "Lierre", "Tradescantia", "Strelitzia (oiseau de paradis)",
     "Palmier d'intérieur", "Anthurium", "Spathiphyllum (fleur de lune)",
+    "Poinsettia (étoile de Noël)", "Saintpaulia (violette africaine)", "Amaryllis", "Oxalis",
   ],
   tropicale: [
     "Calathea", "Maranta", "Fougère", "Fougère de Boston", "Capillaire", "Fittonia",
     "Broméliacée", "Ctenanthe", "Peperomia", "Plante carnivore",
+    "Asparagus (fougère asperge)",
   ],
   cactus: [
     "Cactus", "Cactus de Noël", "Opuntia (figuier de Barbarie)", "Echinocactus (coussin de belle-mère)",
@@ -24,6 +26,7 @@ const PAR_TYPE = {
     "Aloe vera", "Echeveria", "Crassula (arbre de jade)", "Kalanchoe", "Haworthia",
     "Sedum", "Sempervivum (joubarbe)", "Euphorbe", "Agave", "Lithops (plante caillou)",
     "Graptopetalum", "Senecio (collier de perles)", "Pachypodium",
+    "Rhipsalis",
   ],
   resistante: [
     "Sansevieria (langue de belle-mère)", "Plante ZZ (Zamioculcas)", "Aspidistra",
@@ -35,15 +38,19 @@ const PAR_TYPE = {
   aromatique: [
     "Basilic", "Persil", "Menthe", "Ciboulette", "Coriandre", "Thym", "Romarin",
     "Sauge", "Origan", "Aneth", "Estragon", "Mélisse", "Laurier-sauce", "Verveine citronnelle",
+    "Cerfeuil", "Sarriette", "Citronnelle",
   ],
   fleurie: [
     "Géranium", "Pétunia", "Surfinia", "Bégonia de balcon", "Impatiens", "Lavande",
     "Hortensia", "Rosier en pot", "Chrysanthème", "Cyclamen", "Pensée", "Primevère",
     "Dipladenia", "Bougainvillier", "Fuchsia", "Œillet", "Verveine", "Capucine",
     "Lobélia", "Bacopa", "Jasmin", "Hibiscus", "Azalée", "Rose du désert",
+    "Dahlia", "Marguerite", "Gazania", "Œillet d'Inde (tagète)", "Zinnia", "Cosmos", "Gerbera",
+    "Calibrachoa", "Hellébore (rose de Noël)", "Bruyère", "Agapanthe", "Pivoine",
   ],
   agrume: [
     "Citronnier", "Oranger", "Mandarinier", "Kumquat", "Calamondin", "Pamplemoussier", "Combava",
+    "Limettier (citron vert)",
   ],
   bonsai: [
     "Bonsaï", "Bonsaï ficus", "Bonsaï orme de Chine", "Bonsaï érable du Japon", "Bonsaï genévrier",
@@ -52,11 +59,17 @@ const PAR_TYPE = {
     "Tomate", "Tomate cerise", "Courgette", "Concombre", "Poivron", "Piment", "Aubergine",
     "Salade", "Radis", "Fraisier", "Haricot", "Petits pois", "Carotte", "Épinard",
     "Potiron", "Melon", "Framboisier",
+    "Oignon", "Poireau", "Chou", "Betterave", "Blette", "Mâche", "Roquette", "Pomme de terre",
+    "Groseillier", "Cassissier",
   ],
   exterieur: [
     "Olivier", "Laurier-rose", "Buis", "Bambou", "Rosier", "Photinia", "Pittosporum",
     "Thuya", "Lilas", "Camélia", "Palmier d'extérieur", "Glycine", "Vigne", "Figuier",
     "Pommier", "Érable du Japon", "Graminée",
+    "Rhododendron", "Pieris", "Skimmia", "Myrtillier", "Laurier-cerise (laurier-palme)",
+    "Forsythia", "Seringat", "Weigela", "Spirée", "Fusain", "Houx", "Troène", "Éléagnus",
+    "Céanothe", "Abélia", "Cornouiller", "Magnolia", "Mimosa", "Cerisier", "Poirier", "Prunier",
+    "Abricotier", "Pêcher", "Noisetier", "Clématite", "Chèvrefeuille", "Jasmin étoilé",
   ],
 };
 
