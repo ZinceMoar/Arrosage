@@ -99,7 +99,7 @@ function ecart(a, b) {
 }
 
 // Fautes acceptées selon la longueur de ce qu'on a tapé.
-const fautesPermises = (longueur) => (longueur < 4 ? 0 : longueur < 6 ? 1 : longueur < 9 ? 2 : 3);
+const fautesPermises = (longueur) => (longueur < 3 ? 0 : longueur < 6 ? 1 : longueur < 9 ? 2 : 3);
 
 // Plus petit nombre de fautes entre ce qu'on a tapé et le nom de la plante
 // (ou un de ses mots, ou leur début si on n'a pas fini de taper).
@@ -143,7 +143,10 @@ export function chercher(texte) {
     else if (t.length >= 3 && nom.includes(t)) note = 2;
     else {
       const f = permises > 0 ? fautes(t, nom) : Infinity;
-      if (f <= permises) note = 2 + f;
+      // À fautes égales, les noms dont le début ressemble au texte passent en premier.
+      const auDebut = permises > 0 && [t.length - 1, t.length, t.length + 1]
+        .some((k) => k > 0 && ecart(t, nom.slice(0, k)) <= f);
+      if (f <= permises) note = 2 + f + (auDebut ? 0 : 0.6);
       else if (t.length >= 2 && lettresDansLOrdre(t, nom)) note = 2.5;
     }
     if (note !== undefined) notees.push({ p, note });
