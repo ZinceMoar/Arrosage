@@ -38,12 +38,16 @@ main {
 h2 { font-size: 1.1rem; margin: 24px 0 8px; }
 h3 { font-size: 1rem; margin: 20px 0 4px; }
 
-.liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 
+/* Carte : le nom sur toute la largeur en haut, les infos et les boutons en dessous */
 .carte {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "emoji nom nom" "emoji infos boutons";
   align-items: center;
-  gap: 12px;
+  column-gap: 10px;
+  row-gap: 2px;
   background: white;
   border-radius: var(--rayon);
   padding: 10px 12px;
@@ -51,23 +55,32 @@ h3 { font-size: 1rem; margin: 20px 0 4px; }
   border-left: 5px solid var(--vert);
 }
 .carte.retard { border-left-color: var(--rouge); }
-.carte .emoji { font-size: 1.8rem; }
+.carte .emoji { grid-area: emoji; font-size: 1.8rem; }
 
-.infos {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
+.nom-carte, .infos {
   background: none;
   border: 0;
   padding: 0;
   font: inherit;
   color: inherit;
   cursor: pointer;
+  text-align: left;
   min-width: 0;
 }
-.infos strong { font-size: 1.05rem; overflow-wrap: anywhere; }
+/* Le nom tient sur une seule ligne ; s'il est vraiment trop long, il finit par « … » (nom complet dans le menu) */
+.nom-carte {
+  grid-area: nom;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.infos {
+  grid-area: infos;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
 .infos small { color: var(--gris); }
 .retard .infos small { color: var(--rouge); font-weight: 600; }
 
@@ -89,9 +102,9 @@ h3 { font-size: 1rem; margin: 20px 0 4px; }
 .bouton.principal { background: var(--vert); color: white; border-color: var(--vert); }
 .bouton.danger { color: var(--rouge); border-color: #e7b8b5; }
 .bouton.large { width: 100%; margin-top: 24px; padding: 14px; font-size: 1.05rem; }
-.bouton.arroser { background: var(--vert-clair); border-color: transparent; color: var(--vert); white-space: nowrap; margin: 0; }
+.bouton.arroser { background: var(--vert-clair); border-color: transparent; color: var(--vert); white-space: nowrap; margin: 0; padding-left: 12px; padding-right: 12px; }
 .bouton:active { transform: scale(0.97); }
-.boutons-carte { display: flex; gap: 6px; align-items: center; }
+.boutons-carte { grid-area: boutons; display: flex; gap: 6px; align-items: center; }
 .bouton.plus-tard { margin: 0; padding-left: 10px; padding-right: 10px; }
 .menu .bouton[data-jours] small { color: var(--gris); font-weight: normal; margin-left: 6px; }
 

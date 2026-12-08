@@ -135,12 +135,18 @@ function carte({ plante, prochaine, joursRestants, raisons }, saison) {
   const infos = document.createElement("button");
   infos.className = "infos";
   infos.title = "Modifier ou voir l'historique";
-  const nom = document.createElement("strong");
-  nom.textContent = plante.nom;
+  // Le nom a toute la largeur de la carte (au-dessus des boutons) pour tenir sur une seule ligne
+  const nom = document.createElement("button");
+  nom.className = "nom-carte";
+  nom.title = "Modifier ou voir l'historique";
+  const nomTexte = document.createElement("strong");
+  nomTexte.textContent = plante.nom;
+  nom.append(nomTexte);
+  nom.addEventListener("click", () => ouvrirMenu(plante));
   const detail = document.createElement("small");
   detail.textContent = `${texteEcheance(joursRestants)} · ${frequence(plante, saison)}`;
   if (joursRestants > 1) detail.textContent += ` (${texteDate(prochaine)})`;
-  infos.append(nom, detail);
+  infos.append(detail);
   const { culture, trouPot } = cultureDe(plante);
   if (culture === "pot" && !trouPot) {
     const conseil = document.createElement("small");
@@ -171,7 +177,7 @@ function carte({ plante, prochaine, joursRestants, raisons }, saison) {
   boutons.className = "boutons-carte";
   boutons.append(arroser, plusTard);
 
-  li.append(emoji, infos, boutons);
+  li.append(emoji, nom, infos, boutons);
   activerGlissement(li, plante);
   return li;
 }
