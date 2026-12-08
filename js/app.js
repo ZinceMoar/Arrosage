@@ -1,7 +1,7 @@
 // Fonctionnement de l'écran : affichage des plantes, formulaire, réglages.
 
 import { TYPES_DE_PLANTES, SAISONS } from "./plantes.js";
-import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, ajouterJours } from "./calcul.js";
+import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, ajouterJours } from "./calcul.js";
 import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
 import { creerFichierAgenda } from "./agenda.js";
 import { creerExport, lireFichier, FichierInvalide } from "./sauvegarde.js";
@@ -93,7 +93,7 @@ function texteRaisons(raisons) {
     const quand = pluie.jour === aujourdhui() ? "aujourd'hui" : pluie.jour === ajouterJours(aujourdhui(), -1) ? "hier" : texteDate(pluie.jour);
     textePluie = `🌧️ il a plu ${quand} (${pluie.mm} mm)`;
   }
-  const texteChaleur = chaleur ? `🌡️ forte chaleur (${chaleur.tmax} °C)` : "";
+  const texteChaleur = chaleur ? `🌡️ forte chaleur (${chaleur.tmax} °C${chaleur.soleil ? ", plein soleil" : ""})` : "";
   if (pluie && chaleur) return `${textePluie}, mais ${texteChaleur} : on arrose un jour plus tôt que prévu après la pluie`;
   if (pluie) return `${textePluie} : arrosage repoussé`;
   if (chaleur) return `${texteChaleur} : arrosage avancé d'un jour`;
@@ -242,6 +242,7 @@ function ouvrirFormulaire(plante = null) {
   formulaire.perso.checked = Boolean(plante?.joursPerso);
   formulaire.joursPerso.value = plante?.joursPerso ?? "";
   formulaire.lieu.value = lieuDe(plante ?? { type: formulaire.type.value });
+  formulaire.soleil.value = expositionDe(plante ?? {});
   formulaire.dernierArrosage.value = plante?.dernierArrosage ?? aujourdhui();
   formulaire.dernierArrosage.max = aujourdhui();
   majDetailType();
@@ -253,7 +254,8 @@ formulaire.addEventListener("submit", () => {
     nom: formulaire.nom.value.trim(),
     type: formulaire.type.value,
     joursPerso: formulaire.perso.checked ? Number(formulaire.joursPerso.value) : null,
-    lieu: formulaire.lieu.value === "exterieur" ? "exterieur" : "interieur",
+    lieu: lieuDe({ type: formulaire.type.value, lieu: formulaire.lieu.value }),
+    soleil: expositionDe({ soleil: formulaire.soleil.value }),
     dernierArrosage: formulaire.dernierArrosage.value || aujourdhui(),
   };
   if (planteEnCours) {

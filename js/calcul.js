@@ -1,7 +1,7 @@
 // Calculs de dates : saison du jour, prochain arrosage, plantes à arroser.
 // Les dates sont gérées au format « AAAA-MM-JJ » (ex. 2026-12-07) pour éviter les soucis d'heure.
 
-import { TYPES_DE_PLANTES, METEO } from "./plantes.js";
+import { TYPES_DE_PLANTES, METEO, LIEUX, EXPOSITIONS } from "./plantes.js";
 
 const UN_JOUR = 24 * 60 * 60 * 1000;
 
@@ -50,18 +50,23 @@ export function intervalle(plante, saison) {
   return typeDe(plante).jours[saison];
 }
 
-// « interieur » ou « exterieur ». Les plantes enregistrées avant ce choix prennent la valeur
-// par défaut de leur type.
+// « interieur », « abrite » (dehors, à l'abri de la pluie) ou « exterieur » (dehors, sous la pluie).
+// Les plantes enregistrées avant ce choix prennent la valeur par défaut de leur type.
 export function lieuDe(plante) {
-  if (plante.lieu === "interieur" || plante.lieu === "exterieur") return plante.lieu;
+  if (LIEUX.includes(plante.lieu)) return plante.lieu;
   return typeDe(plante).dehors ? "exterieur" : "interieur";
+}
+
+// « soleil », « mi-ombre » ou « ombre » (mi-ombre si pas encore choisi).
+export function expositionDe(plante) {
+  return plante.soleil in EXPOSITIONS ? plante.soleil : "mi-ombre";
 }
 
 // Date du prochain arrosage, avec la raison si la météo l'a changée.
 // Sans météo : dernier arrosage + nombre de jours de la saison actuelle.
 // Avec météo (seulement si elle est disponible, sinon calendrier normal) :
-//   - plante du dehors : une bonne pluie depuis le dernier arrosage compte comme un arrosage ;
-//   - forte chaleur prévue avant l'arrosage : on l'avance d'un jour.
+//   - plante dehors et non abritée : une bonne pluie depuis le dernier arrosage compte comme un arrosage ;
+//   - forte chaleur prévue avant l'arrosage : on l'avance d'un jour (seuil plus bas en plein soleil).
 // Renvoie { date, raisons } où raisons est une liste de { type: "pluie" | "chaleur", ... }.
 export function prochainDetaille(plante, aujourdhui, hemisphere, meteo) {
   const n = intervalle(plante, saisonDe(aujourdhui, hemisphere));
@@ -69,10 +74,12 @@ export function prochainDetaille(plante, aujourdhui, hemisphere, meteo) {
   const raisons = [];
   const jours = meteo?.jours;
   if (!jours) return { date, raisons };
-  const dehors = lieuDe(plante) === "exterieur";
+  const lieu = lieuDe(plante);
+  const exposition = expositionDe(plante);
 
-  // Pluie : on prend le jour de bonne pluie le plus récent après le dernier arrosage.
-  if (dehors) {
+  // Pluie (plantes sous la pluie seulement) : on prend le jour de bonne pluie le plus récent
+  // après le dernier arrosage.
+  if (lieu === "exterieur") {
     const pluvieux = Object.keys(jours)
       .filter((j) => j > plante.dernierArrosage && j <= aujourdhui && jours[j].pluie >= METEO.pluie)
       .sort();
@@ -87,7 +94,7 @@ export function prochainDetaille(plante, aujourdhui, hemisphere, meteo) {
   // (jamais avant aujourd'hui, ni le jour même du dernier arrosage).
   const ecart = ecartEnJours(aujourdhui, date);
   if (ecart >= 1 && ecart <= METEO.joursAvance) {
-    const seuil = dehors ? METEO.chaleur : METEO.canicule;
+    const seuil = (lieu === "interieur" ? METEO.canicule : METEO.chaleur) + METEO.soleil[exposition];
     let tmax = null;
     for (let j = aujourdhui; j <= date; j = ajouterJours(j, 1)) {
       const t = jours[j]?.tmax;
@@ -97,7 +104,7 @@ export function prochainDetaille(plante, aujourdhui, hemisphere, meteo) {
     const avance = ajouterJours(date, -1);
     if (tmax !== null && tmax >= seuil && avance >= auPlusTot) {
       date = avance;
-      raisons.push({ type: "chaleur", tmax: Math.round(tmax) });
+      raisons.push({ type: "chaleur", tmax: Math.round(tmax), soleil: exposition === "soleil" });
     }
   }
   return { date, raisons };

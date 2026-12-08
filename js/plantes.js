@@ -32,5 +32,15 @@ export const METEO = {
   chaleur: 30,   // °C : à partir de là, on arrose un jour plus tôt les plantes du dehors
   canicule: 35,  // °C : à partir de là, on arrose aussi un jour plus tôt les plantes d'intérieur
   pluie: 5,      // mm de pluie dans la journée : compte comme un arrosage pour les plantes du dehors
-  joursAvance: 3 // on n'avance un arrosage que s'il était prévu dans les 3 prochains jours
+  joursAvance: 3, // on n'avance un arrosage que s'il était prévu dans les 3 prochains jours
+  // Le soleil change le seuil de chaleur : en plein soleil, la plante a soif plus tôt.
+  soleil: { soleil: -3, "mi-ombre": 0, ombre: 3 }, // °C ajoutés au seuil (ex. plein soleil dehors : 27 °C)
+};
+
+// Où est la plante ? « abrite » = dehors mais protégée de la pluie (balcon couvert, sous un auvent…).
+export const LIEUX = ["interieur", "abrite", "exterieur"];
+export const EXPOSITIONS = {
+  soleil:     "plein soleil",
+  "mi-ombre": "mi-ombre",
+  ombre:      "ombre",
 };

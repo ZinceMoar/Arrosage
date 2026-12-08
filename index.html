@@ -50,7 +50,7 @@
       <button id="bouton-agenda" class="bouton">📅 Ajouter les rappels à mon agenda</button>
 
       <h3>Météo</h3>
-      <p class="aide">Indiquez votre ville pour adapter les rappels à la météo : s'il a bien plu, les plantes du dehors attendent un peu ; s'il fait très chaud, l'arrosage est avancé d'un jour. Seul le nom de la ville est envoyé au service météo gratuit <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> : pas votre position, ni vos plantes. Sans internet, les rappels suivent simplement le calendrier habituel.</p>
+      <p class="aide">Indiquez votre ville pour adapter les rappels à la météo : s'il a bien plu, les plantes dehors et non abritées attendent un peu ; s'il fait très chaud, l'arrosage est avancé d'un jour (plus tôt encore pour les plantes en plein soleil). Seul le nom de la ville est envoyé au service météo gratuit <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> : pas votre position, ni vos plantes. Sans internet, les rappels suivent simplement le calendrier habituel.</p>
       <p id="ville-actuelle" class="aide" hidden></p>
       <form id="formulaire-ville" class="ligne-ville">
         <input id="champ-ville" name="ville" type="search" maxlength="80" autocomplete="address-level2" placeholder="Ex. : Lyon" aria-label="Nom de votre ville">
@@ -91,8 +91,16 @@
 
       <fieldset class="lieu">
         <legend>Où est la plante ?</legend>
-        <label class="choix"><input type="radio" name="lieu" value="interieur"> 🏠 Dedans, ou à l'abri de la pluie</label>
+        <label class="choix"><input type="radio" name="lieu" value="interieur"> 🏠 Dedans (dans la maison)</label>
+        <label class="choix"><input type="radio" name="lieu" value="abrite"> ☂️ Dehors, à l'abri de la pluie (balcon couvert, auvent…)</label>
         <label class="choix"><input type="radio" name="lieu" value="exterieur"> 🌦️ Dehors, elle reçoit la pluie</label>
+      </fieldset>
+
+      <fieldset class="lieu">
+        <legend>Combien de soleil reçoit-elle ?</legend>
+        <label class="choix"><input type="radio" name="soleil" value="soleil"> ☀️ Plein soleil (plusieurs heures par jour)</label>
+        <label class="choix"><input type="radio" name="soleil" value="mi-ombre"> ⛅ Mi-ombre (un peu de soleil)</label>
+        <label class="choix"><input type="radio" name="soleil" value="ombre"> 🌥️ Ombre (presque jamais de soleil direct)</label>
       </fieldset>
 
       <label>Dernier arrosage
