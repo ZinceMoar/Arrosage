@@ -224,3 +224,28 @@ dialog input:not([type="checkbox"]):not([type="radio"]), dialog select {
 }
 .carte.vers-gauche::before { justify-content: flex-end; }
 .carte.vers-droite::before { justify-content: flex-start; }
+
+/* Ma plante va mal */
+.carte.malade { border-left-color: #e08a00; }
+.infos small.alerte-carte { color: #a35f00; font-weight: 600; }
+.problemes { list-style: none; padding: 0; margin: 8px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.problemes button {
+  width: 100%; height: 100%; padding: 0; margin: 0;
+  display: flex; flex-direction: column; align-items: stretch; text-align: left;
+  background: white; border: 1px solid #c9d6cc; border-radius: 12px; overflow: hidden;
+  font: inherit; color: inherit; cursor: pointer;
+}
+.problemes button.actif { border: 3px solid #e08a00; }
+.problemes button.indice { border-color: #e08a00; }
+.problemes img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: var(--vert-clair); }
+.problemes span { padding: 6px 8px; font-weight: 600; font-size: 0.9rem; line-height: 1.25; }
+.problemes small { display: block; font-weight: 600; color: #a35f00; }
+.photo-probleme { margin: 0 0 8px; }
+.photo-probleme img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; background: var(--vert-clair); }
+.photo-probleme figcaption { font-size: 0.75rem; color: var(--gris); margin-top: 2px; }
+.photo-probleme figcaption a, #sources-fiche a { color: inherit; }
+#etape-fiche ul { padding-left: 20px; margin: 4px 0; }
+#etape-fiche li { margin: 4px 0; }
+.arrosage-fiche { background: var(--vert-clair); border-radius: 10px; padding: 4px 12px; margin: 12px 0; }
+.arrosage-fiche h3 { margin: 8px 0 2px; }
+.arrosage-fiche p { margin: 2px 0 8px; }

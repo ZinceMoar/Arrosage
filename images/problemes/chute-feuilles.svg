@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">
+  <!-- Dessin fait pour l'appli : petit arbre en pot (type ficus) qui perd ses feuilles, feuilles tombées autour du pot -->
+  <rect width="320" height="240" fill="#f4efe4"/>
+  <rect x="0" y="205" width="320" height="35" fill="#e2d6bf"/>
+  <path d="M160 190 L160 70 M160 120 L125 90 M160 100 L195 75 M160 140 L200 118" stroke="#7a5230" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <g fill="#4f9a4a" stroke="#2f6b33" stroke-width="1.5">
+    <ellipse cx="160" cy="62" rx="14" ry="8" transform="rotate(-30 160 62)"/>
+    <ellipse cx="120" cy="84" rx="14" ry="8" transform="rotate(20 120 84)"/>
+    <ellipse cx="200" cy="70" rx="14" ry="8" transform="rotate(-20 200 70)"/>
+    <ellipse cx="206" cy="114" rx="14" ry="8" transform="rotate(15 206 114)"/>
+  </g>
+  <path d="M118 185 L202 185 L192 232 L128 232 Z" fill="#b8643a"/>
+  <g stroke="#2f6b33" stroke-width="1.5">
+    <ellipse cx="80" cy="218" rx="14" ry="7" fill="#7fae4a" transform="rotate(-15 80 218)"/>
+    <ellipse cx="240" cy="222" rx="14" ry="7" fill="#c9a227" transform="rotate(25 240 222)"/>
+    <ellipse cx="105" cy="228" rx="14" ry="7" fill="#4f9a4a" transform="rotate(40 105 228)"/>
+    <ellipse cx="268" cy="212" rx="14" ry="7" fill="#7fae4a" transform="rotate(-5 268 212)"/>
+    <ellipse cx="225" cy="150" rx="13" ry="6" fill="#7fae4a" transform="rotate(50 225 150)"/>
+    <ellipse cx="100" cy="140" rx="13" ry="6" fill="#4f9a4a" transform="rotate(-40 100 140)"/>
+  </g>
+  <path d="M225 160 q-6 10 0 20 M100 150 q6 10 0 20" stroke="#5f6b63" stroke-width="2" fill="none" stroke-dasharray="3 4"/>
+</svg>

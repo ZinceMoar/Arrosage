@@ -3,7 +3,7 @@
 // l'envoyer par mail ou le mettre sur Drive, puis le réimporter sur un autre téléphone.
 
 import { TYPES_DE_PLANTES } from "./plantes.js";
-import { versTexte, depuisTexte, ajouterJours, lieuDe, expositionDe, cultureDe, historiqueDe, HISTORIQUE_MAX, reportDe } from "./calcul.js";
+import { versTexte, depuisTexte, ajouterJours, lieuDe, expositionDe, cultureDe, historiqueDe, HISTORIQUE_MAX, reportDe, alerteDe } from "./calcul.js";
 import { villeValide } from "./meteo.js";
 
 const FORMAT = "arrosage";
@@ -24,6 +24,7 @@ export function creerExport(donnees) {
         id: p.id, nom: p.nom, type: p.type, joursPerso: p.joursPerso ?? null, lieu: lieuDe(p), soleil: expositionDe(p),
         ...cultureDe(p), dernierArrosage: p.dernierArrosage, historique: historiqueDe(p),
         report: reportDe(p) ? p.report : null, repousses: Array.isArray(p.repousses) ? p.repousses : [],
+        alerte: alerteDe(p) ? p.alerte : null,
       })),
     },
     null,
@@ -86,8 +87,15 @@ function verifierPlante(p, numero, aujourdhui) {
   }
   const repousses = Array.isArray(p.repousses) ? p.repousses.filter((d) => typeof d === "string" && historique.includes(d)) : [];
 
+  // Alerte « Ma plante va mal » : absente des anciennes sauvegardes. Problème inconnu = ignorée.
+  let alerte = null;
+  const a = p.alerte;
+  if (a && typeof a === "object" && alerteDe({ alerte: a })) {
+    alerte = { probleme: a.probleme, depuis: dateValide(a.depuis) && a.depuis <= aujourdhui ? a.depuis : aujourdhui };
+  }
+
   const id = typeof p.id === "string" && p.id ? p.id : null;
-  return { id, nom, type: p.type, joursPerso, lieu, soleil, ...culture, dernierArrosage, historique, report, repousses: [...new Set(repousses)] };
+  return { id, nom, type: p.type, joursPerso, lieu, soleil, ...culture, dernierArrosage, historique, report, repousses: [...new Set(repousses)], alerte };
 }
 
 // Lit un fichier choisi par l'utilisateur. Renvoie { hemisphere, ville, plantes } ou lève une erreur
