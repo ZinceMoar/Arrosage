@@ -1,7 +1,7 @@
 // Fonctionnement de l'écran : affichage des plantes, formulaire, réglages.
 
 import { TYPES_DE_PLANTES, SAISONS, BESOIN_EN_EAU } from "./plantes.js";
-import { chercher, reconnaitre } from "./catalogue.js";
+import { chercher, reconnaitre, trouverDansTexte } from "./catalogue.js";
 import { PROBLEMES, SOURCES, problemeDe } from "./problemes.js";
 import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, cultureDe, ajouterJours, ecartEnJours, historiqueDe, apresArrosage, sansDate, avecDateChangee, dateRepoussee, reportDe, facteurAppris, alerteDe, rythmeRecent, intervalleSansAlerte } from "./calcul.js";
 import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
@@ -794,6 +794,58 @@ $("bouton-changer-type").addEventListener("click", () => {
   formulaire.type.focus();
 });
 
+// ---------- Identifier une plante avec Google Lens ----------
+// L'appli n'envoie aucune photo : Google Lens fait la reconnaissance de son côté,
+// puis on récupère seulement le nom (copié-collé, ou partagé vers l'appli).
+
+const infoLens = $("info-lens");
+function direLens(texte) {
+  infoLens.textContent = texte; // textContent : le texte reçu n'est jamais lu comme du HTML
+  infoLens.hidden = !texte;
+}
+
+// Sur Android, le bouton ouvre directement l'appli Google Lens (ou le site si elle est absente).
+if (/Android/i.test(navigator.userAgent)) {
+  const bouton = $("bouton-lens");
+  bouton.href = "intent://lens/#Intent;scheme=googleapp;package=com.google.android.googlequicksearchbox;" +
+    "S.browser_fallback_url=https%3A%2F%2Flens.google.com%2F;end";
+  bouton.removeAttribute("target");
+}
+$("bouton-lens").addEventListener("click", () =>
+  direLens("Copiez le nom trouvé par Lens, puis revenez ici et touchez « 📋 Coller »."));
+
+// Met dans le formulaire la plante trouvée dans un texte (collé ou partagé).
+function utiliserTexteRecu(brut) {
+  const { plante, texte } = trouverDansTexte(brut);
+  if (plante) {
+    choisirSuggestion(plante);
+    direLens(`🔍 Plante reconnue : ${plante.nom}${texte && simplifierPourComparer(texte) !== simplifierPourComparer(plante.nom) ? ` (d'après « ${texte} »)` : ""}. Vérifiez le type ci-dessous.`);
+  } else if (texte) {
+    formulaire.nom.value = texte;
+    typeChoisiAMain = false;
+    majTypeAuto();
+    afficherSuggestions();
+    formulaire.nom.focus();
+    direLens(`« ${texte} » n'est pas dans la liste` + (suggestions.hidden
+      ? " : gardez ce nom (ou mettez un nom plus simple) et choisissez le type ci-dessous."
+      : " : touchez une plante proche ci-dessous, ou gardez ce nom et choisissez le type."));
+  } else {
+    direLens("Aucun nom de plante reçu. Dans Lens, sélectionnez le nom de la plante (pas la photo), copiez-le, puis touchez « 📋 Coller ».");
+  }
+}
+const simplifierPourComparer = (t) => t.toLowerCase().replace(/\s*\(.*\)$/, "").trim();
+
+$("bouton-coller").addEventListener("click", async () => {
+  try {
+    const texte = await navigator.clipboard.readText();
+    utiliserTexteRecu(texte);
+  } catch {
+    // Le navigateur refuse de lire le presse-papiers : on laisse coller à la main.
+    formulaire.nom.focus();
+    direLens("Ce navigateur ne permet pas de coller avec ce bouton : appuyez longuement dans le champ « Nom », puis « Coller ».");
+  }
+});
+
 function ouvrirFormulaire(plante = null) {
   planteEnCours = plante;
   formulaire.reset();
@@ -818,6 +870,8 @@ function ouvrirFormulaire(plante = null) {
   typeChoisiAMain = Boolean(connue && connue.type !== plante.type);
   cacherSuggestions();
   majTypeAuto();
+  direLens("");
+  $("zone-lens").hidden = Boolean(plante); // seulement pour une nouvelle plante
   fenetre.showModal();
 }
 
@@ -1057,6 +1111,18 @@ async function notifierSiBesoin() {
 
 afficher();
 majEtatNotifications();
+
+// Nom partagé vers l'appli depuis une autre (Google Lens → « Partager » → « Arrosage ») :
+// il arrive dans l'adresse de la page. On l'enlève de l'adresse, puis on ouvre l'ajout d'une plante.
+{
+  const recu = new URLSearchParams(location.search);
+  if (["titre", "texte", "lien"].some((cle) => recu.has(cle))) {
+    const brut = ["titre", "texte", "lien"].map((cle) => recu.get(cle) ?? "").join("\n");
+    history.replaceState(null, "", location.pathname);
+    ouvrirFormulaire();
+    utiliserTexteRecu(brut);
+  }
+}
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then(async () => {
