@@ -7,12 +7,15 @@
 // (Annuler, Enregistrer…), on retire nous-mêmes la fausse page.
 //
 // Toucher à côté d'une fenêtre (sur la zone grisée) la ferme aussi, comme le bouton retour.
+//
+// Une fenêtre peut avoir des « étapes » (ex. « Ma plante va mal » : menu → liste → fiche) :
+// avec ajouterEtape(), le bouton retour revient à l'étape précédente au lieu de fermer la fenêtre.
 
-const ouvertes = []; // fenêtres ouvertes, la dernière est celle du dessus
+const ouvertes = []; // fenêtres ouvertes (et étapes), la dernière est celle du dessus
 let pageAjoutee = false; // notre fausse page est-elle dans l'historique ?
 let retourEnCours = false; // on a demandé history.back() et on attend sa fin
 
-const estOuverte = (el) => (el instanceof HTMLDialogElement ? el.open : el.open === true);
+const estOuverte = (el) => (el.revenir ? true : el instanceof HTMLDialogElement ? el.open : el.open === true);
 
 function ajouterPage() {
   if (pageAjoutee || retourEnCours || !ouvertes.length) return;
@@ -35,9 +38,24 @@ function ouverture(el) {
 function fermeture(el) {
   const i = ouvertes.indexOf(el);
   if (i >= 0) ouvertes.splice(i, 1);
+  // Les étapes d'une fenêtre fermée n'ont plus de sens.
+  for (let j = ouvertes.length - 1; j >= 0; j--) if (ouvertes[j].fenetre === el) ouvertes.splice(j, 1);
   // On attend un instant : une fenêtre se ferme souvent juste avant qu'une autre s'ouvre
   // (menu → formulaire) ; dans ce cas la fausse page sert à la suivante.
   setTimeout(retirerPage, 0);
+}
+
+// Ajoute une étape à la fenêtre « fenetre » : le prochain appui sur retour appellera revenir()
+// (au lieu de fermer la fenêtre). Renvoie une fonction qui retire l'étape (si on revient en arrière
+// autrement, par exemple avec un bouton « ← Retour »).
+export function ajouterEtape(fenetre, revenir) {
+  const etape = { fenetre, revenir };
+  ouvertes.push(etape);
+  ajouterPage();
+  return () => {
+    const i = ouvertes.indexOf(etape);
+    if (i >= 0) ouvertes.splice(i, 1);
+  };
 }
 
 export function activerBoutonRetour() {
@@ -90,7 +108,8 @@ export function activerBoutonRetour() {
     if (!pageAjoutee) return;
     pageAjoutee = false; // le bouton retour vient d'enlever notre fausse page
     const dessus = ouvertes.pop();
-    if (dessus && estOuverte(dessus)) {
+    if (dessus?.revenir) dessus.revenir();
+    else if (dessus && estOuverte(dessus)) {
       if (dessus instanceof HTMLDialogElement) dessus.close();
       else dessus.open = false;
     }

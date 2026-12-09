@@ -7,7 +7,7 @@ import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTe
 import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
 import { creerFichierAgenda } from "./agenda.js";
 import { creerExport, lireFichier, FichierInvalide } from "./sauvegarde.js";
-import { activerBoutonRetour } from "./retour.js";
+import { activerBoutonRetour, ajouterEtape } from "./retour.js";
 
 activerBoutonRetour();
 
@@ -532,6 +532,7 @@ $("bouton-oublier").addEventListener("click", () => {
 const fenetreProbleme = $("fenetre-probleme");
 let planteDuProbleme = null;
 let problemeAffiche = null;
+let retirerEtapeFiche = null; // retour depuis la fiche = revenir à la liste
 
 const joursTexte = (n) => (n === 1 ? "tous les jours" : `tous les ${n} jours`);
 
@@ -567,12 +568,22 @@ function ouvrirProblemes(plante, idFiche = null) {
     li.append(b);
     return li;
   }));
-  if (idFiche) afficherFiche(idFiche);
+  const dejaOuverte = fenetreProbleme.open;
+  if (!dejaOuverte) fenetreProbleme.showModal();
+  if (!dejaOuverte) {
+    // Bouton retour du téléphone sur la première étape : on revient au menu de la plante.
+    ajouterEtape(fenetreProbleme, () => {
+      fenetreProbleme.close();
+      ouvrirMenu(plante);
+    });
+  }
+  if (idFiche) afficherFiche(idFiche, false);
   else afficherListe();
-  if (!fenetreProbleme.open) fenetreProbleme.showModal();
 }
 
 function afficherListe() {
+  retirerEtapeFiche?.();
+  retirerEtapeFiche = null;
   problemeAffiche = null;
   $("etape-liste").hidden = false;
   $("etape-fiche").hidden = true;
@@ -586,10 +597,12 @@ function lienExterne(texte, href) {
   return Object.assign(document.createElement("a"), { textContent: texte, href, target: "_blank", rel: "noopener noreferrer" });
 }
 
-function afficherFiche(id) {
+// depuisListe : la fiche a été choisie dans la liste, le bouton retour y ramène.
+function afficherFiche(id, depuisListe = true) {
   const p = problemeDe(id);
   const plante = planteDuProbleme;
   if (!p || !plante) return;
+  if (depuisListe && !retirerEtapeFiche) retirerEtapeFiche = ajouterEtape(fenetreProbleme, afficherListe);
   problemeAffiche = p;
   const enCours = alerteDe(plante)?.probleme.id === p.id;
   $("etape-liste").hidden = true;
@@ -634,6 +647,8 @@ function afficherFiche(id) {
 }
 
 $("bouton-fiche-retour").addEventListener("click", afficherListe);
+// Fenêtre fermée : ses étapes sont oubliées (voir js/retour.js).
+fenetreProbleme.addEventListener("close", () => { retirerEtapeFiche = null; });
 
 $("bouton-fiche-choisir").addEventListener("click", () => {
   const plante = planteDuProbleme;
