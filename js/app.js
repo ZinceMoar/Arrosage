@@ -804,15 +804,18 @@ function direLens(texte) {
   infoLens.hidden = !texte;
 }
 
-// Sur Android, le bouton ouvre directement l'appli Google Lens (ou le site si elle est absente).
-if (/Android/i.test(navigator.userAgent)) {
+// Sur Android, le bouton lance l'appli « Google Lens ». Certains navigateurs (Opera) passent
+// par sa page du Play Store : il suffit alors de toucher « Ouvrir » (testé par Zamora).
+const surAndroid = /Android/i.test(navigator.userAgent);
+if (surAndroid) {
   const bouton = $("bouton-lens");
-  bouton.href = "intent://lens#Intent;scheme=googleapp;package=com.google.android.googlequicksearchbox;" +
-    "S.browser_fallback_url=https%3A%2F%2Fimages.google.com%2F;end";
+  bouton.href = "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;" +
+    "package=com.google.ar.lens;end";
   bouton.removeAttribute("target");
 }
 $("bouton-lens").addEventListener("click", () =>
-  direLens("Copiez le nom trouvé par Lens, puis revenez ici et touchez « 📋 Coller »."));
+  direLens((surAndroid ? "Si le Play Store s'ouvre, touchez « Ouvrir ». " : "") +
+    "Copiez le nom trouvé par Lens, puis revenez ici et touchez « 📋 Coller »."));
 
 // Met dans le formulaire la plante trouvée dans un texte (collé ou partagé).
 function utiliserTexteRecu(brut) {
