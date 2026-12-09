@@ -748,7 +748,7 @@ function majTypeAuto() {
     }
     const t = TYPES_DE_PLANTES.find((x) => x.id === plante.type);
     const besoin = BESOIN_EN_EAU[plante.besoin].texte;
-    $("texte-type-auto").textContent = `${t.emoji} Type : ${t.nom} (choisi automatiquement)` +
+    $("texte-type-auto").textContent = `${t.emoji} Type : ${t.nom}` +
       (besoin ? `. ${plante.nom.replace(/\s*\(.*\)$/, "")} : ${besoin}.` : "");
   }
   $("type-auto").hidden = !plante;
@@ -780,6 +780,8 @@ function choisirSuggestion(p) {
   typeChoisiAMain = false;
   cacherSuggestions();
   majTypeAuto();
+  // Nouvelle plante : une plante de la liste choisie, on passe tout de suite à la suite.
+  if (!planteEnCours) etapeDetails();
 }
 
 formulaire.nom.addEventListener("input", () => { afficherSuggestions(); majTypeAuto(); });
@@ -822,7 +824,7 @@ function utiliserTexteRecu(brut) {
   const { plante, texte } = trouverDansTexte(brut);
   if (plante) {
     choisirSuggestion(plante);
-    direLens(`🔍 Plante reconnue : ${plante.nom}${texte && simplifierPourComparer(texte) !== simplifierPourComparer(plante.nom) ? ` (d'après « ${texte} »)` : ""}. Vérifiez le type ci-dessous.`);
+    direLens(`🔍 Reconnue : ${plante.nom}${texte && simplifierPourComparer(texte) !== simplifierPourComparer(plante.nom) ? ` (d'après « ${texte} »)` : ""}`);
   } else if (texte) {
     formulaire.nom.value = texte;
     typeChoisiAMain = false;
@@ -849,6 +851,34 @@ $("bouton-coller").addEventListener("click", async () => {
   }
 });
 
+// ---------- Nouvelle plante en 2 étapes : 1) le nom, 2) le reste ----------
+// Pour modifier une plante, tout est affiché d'un coup.
+
+function etapeNom() {
+  $("etape-nom").hidden = false;
+  $("etape-details").hidden = true;
+  formulaire.nom.focus();
+}
+
+function etapeDetails() {
+  if (!planteEnCours) {
+    formulaire.nom.value = formulaire.nom.value.trim();
+    if (!formulaire.nom.reportValidity()) return; // nom vide : on reste sur l'étape 1
+    cacherSuggestions();
+    majTypeAuto();
+    const connue = reconnaitre(formulaire.nom.value);
+    const t = TYPES_DE_PLANTES.find((x) => x.id === connue?.type);
+    $("texte-nom-choisi").textContent = `${t ? t.emoji + " " : ""}${formulaire.nom.value}`;
+    $("etape-nom").hidden = true;
+  }
+  $("etape-details").hidden = false;
+  fenetre.scrollTop = 0;
+}
+
+$("bouton-suivant").addEventListener("click", etapeDetails);
+$("bouton-changer-nom").addEventListener("click", () => { direLens(""); etapeNom(); });
+$("bouton-annuler-nom").addEventListener("click", () => fenetre.close());
+
 function ouvrirFormulaire(plante = null) {
   planteEnCours = plante;
   formulaire.reset();
@@ -874,11 +904,22 @@ function ouvrirFormulaire(plante = null) {
   cacherSuggestions();
   majTypeAuto();
   direLens("");
-  $("zone-lens").hidden = Boolean(plante); // seulement pour une nouvelle plante
+  // Nouvelle plante : d'abord le nom. Modifier : tout d'un coup (sans Lens ni « Suivant »).
+  $("zone-lens").hidden = Boolean(plante);
+  $("actions-nom").hidden = Boolean(plante);
+  $("nom-choisi").hidden = Boolean(plante);
+  $("etape-nom").hidden = false;
+  $("etape-details").hidden = !plante;
   fenetre.showModal();
 }
 
-formulaire.addEventListener("submit", () => {
+formulaire.addEventListener("submit", (e) => {
+  // « Entrée » sur le nom (étape 1) : on passe à l'étape 2 au lieu d'enregistrer.
+  if ($("etape-details").hidden) {
+    e.preventDefault();
+    etapeDetails();
+    return;
+  }
   const dernierArrosage = formulaire.dernierArrosage.value || aujourdhui();
   const valeurs = {
     nom: formulaire.nom.value.trim(),
