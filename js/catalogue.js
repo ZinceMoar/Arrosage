@@ -253,3 +253,70 @@ function chercherNomConnu(nom) {
   }
   return meilleure && { nom: meilleure.nom, type: meilleure.type, besoin: meilleure.besoin };
 }
+
+// Noms latins souvent donnés par Google Lens → nom de la liste (seulement ceux qui diffèrent du nom de la liste).
+const NOMS_LATINS = {
+  "epipremnum": "Pothos", "scindapsus": "Pothos", "hedera": "Lierre", "zamioculcas": "Plante ZZ (Zamioculcas)",
+  "dracaena trifasciata": "Sansevieria (langue de belle-mère)", "schlumbergera": "Cactus de Noël",
+  "strelitzia": "Strelitzia (oiseau de paradis)", "crassula ovata": "Crassula (arbre de jade)",
+  "chamaedorea": "Palmier d'intérieur", "howea": "Kentia", "dypsis": "Areca", "nephrolepis": "Fougère de Boston",
+  "adiantum": "Capillaire", "ocimum": "Basilic", "mentha": "Menthe", "rosmarinus": "Romarin",
+  "salvia rosmarinus": "Romarin", "thymus": "Thym", "petroselinum": "Persil", "lavandula": "Lavande",
+  "rosa": "Rosier", "hydrangea": "Hortensia", "olea": "Olivier", "solanum lycopersicum": "Tomate",
+  "citrus limon": "Citronnier", "citrus sinensis": "Oranger", "pelargonium": "Géranium",
+  "phalaenopsis": "Phalaenopsis", "euphorbia pulcherrima": "Poinsettia (étoile de Noël)",
+  "adenium": "Rose du désert", "hippeastrum": "Amaryllis", "aspidistra": "Aspidistra",
+  "beaucarnea": "Beaucarnea (pied d'éléphant)", "senecio rowleyanus": "Senecio (collier de perles)",
+  "curio rowleyanus": "Senecio (collier de perles)", "lithops": "Lithops (plante caillou)",
+  "camellia": "Camélia", "nerium": "Laurier-rose", "laurus": "Laurier-sauce", "buxus": "Buis",
+  "acer palmatum": "Érable du Japon", "fragaria": "Fraisier", "ficus benjamina": "Ficus",
+};
+
+// Retrouve une plante de la liste dans un texte reçu d'une autre appli (Google Lens…),
+// par exemple « Monstera deliciosa », « Lierre commun – Wikipédia » ou un lien de recherche Google.
+// Le texte est seulement comparé aux noms de la liste : il n'est jamais affiché tel quel.
+// Renvoie { plante, texte } : plante = celle de la liste (ou null), texte = le nom lisible trouvé.
+export function trouverDansTexte(brut) {
+  if (typeof brut !== "string") return { plante: null, texte: "" };
+  const morceaux = [];
+  // Liens : on garde ce qui a été cherché (« ?q=monstera+deliciosa »), pas l'adresse elle-même.
+  const sansLiens = brut.replace(/https?:\/\/\S+/g, (lien) => {
+    try {
+      const u = new URL(lien);
+      for (const cle of ["q", "text", "query"]) if (u.searchParams.get(cle)) morceaux.push(u.searchParams.get(cle));
+    } catch {}
+    return "\n";
+  });
+  const lignes = sansLiens.split(/[\n\r]+/).map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  morceaux.unshift(...lignes);
+
+  let meilleure = null;
+  for (const morceau of morceaux) {
+    const t = ` ${simplifier(morceau).replace(/[^a-z0-9]+/g, " ")} `;
+    for (const p of CATALOGUE) {
+      const n = simplifier(p.nom);
+      const formes = [n, n.replace(/\s*\(.*\)$/, ""), (n.match(/\((.*)\)/) ?? [])[1]];
+      for (const forme of formes) {
+        const f = forme && forme.replace(/[^a-z0-9]+/g, " ").trim();
+        if (f && t.includes(` ${f} `) && (!meilleure || f.length > meilleure.longueur)) {
+          meilleure = { plante: p, longueur: f.length };
+        }
+      }
+    }
+  }
+  // Noms latins (un nom latin plus précis l'emporte : « Dracaena trifasciata » = Sansevieria).
+  {
+    for (const morceau of morceaux) {
+      const t = ` ${simplifier(morceau).replace(/[^a-z0-9]+/g, " ")} `;
+      for (const [latin, nom] of Object.entries(NOMS_LATINS)) {
+        const p = CATALOGUE.find((x) => x.nom === nom);
+        if (p && t.includes(` ${latin} `) && (!meilleure || latin.length > meilleure.longueur)) {
+          meilleure = { plante: p, longueur: latin.length };
+        }
+      }
+    }
+  }
+  // Rien trouvé : on propose la première ligne (raccourcie), pour chercher à partir de là.
+  const texte = (morceaux[0] ?? "").replace(/\s*[–—|-]\s.*$/, "").slice(0, 60).trim();
+  return { plante: meilleure?.plante ?? null, texte };
+}
