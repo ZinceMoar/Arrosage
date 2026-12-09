@@ -4,9 +4,9 @@
 // arrosage.coef : le nombre de jours entre deux arrosages est multiplié par ce nombre
 // tant que l'alerte est active (1,5 = arrosages espacés, 0,75 = arrosages rapprochés, 1 = rien ne change).
 //
-// Les photos sont dans images/problemes/ (copiées dans l'appli : elles s'affichent sans internet).
-// Elles viennent de Wikimedia Commons, sous licence libre : auteur et licence sont indiqués
-// ci-dessous et affichés sous chaque photo. Les deux dessins (.svg) ont été faits pour l'appli.
+// Les images sont dans images/problemes/ (copiées dans l'appli : elles s'affichent sans internet).
+// La plupart ont été créées avec l'IA Gemini et choisies par Zamora ; les autres viennent de
+// Wikimedia Commons, sous licence libre (auteur et licence indiqués ci-dessous et affichés sous la photo).
 //
 // Sources des conseils (consultées en décembre 2026) :
 //   [RHS-malade]  Royal Horticultural Society, « How to help a poorly houseplant »
@@ -34,7 +34,7 @@ export const PROBLEMES = [
     emoji: "💦",
     signes: "Feuilles qui jaunissent et deviennent molles, souvent celles du bas. Terre toujours mouillée, parfois une odeur de moisi. La plante peut pencher même si la terre est humide.",
     image: "images/problemes/trop-eau.jpg",
-    credit: { auteur: "Saurav9656", ...BY_SA_4, page: COMMONS + "Chinese_evergreen.jpg" },
+    credit: { texte: "Image créée avec l'IA Gemini (Google)" },
     causes: [
       "Arrosages trop rapprochés : la terre n'a pas le temps de sécher.",
       "Pot sans trou, ou eau qui reste dans la soucoupe.",
@@ -54,7 +54,7 @@ export const PROBLEMES = [
     emoji: "🏜️",
     signes: "La plante est molle et pend, les feuilles se fanent, se recroquevillent ou sèchent. La terre est sèche et dure, elle se décolle parfois du bord du pot.",
     image: "images/problemes/manque-eau.jpg",
-    credit: { auteur: "Victor M. Vicente Selvas", licence: "domaine public", lienLicence: "", page: COMMONS + "Basil_marcida56-horz.jpg" },
+    credit: { texte: "Image créée avec l'IA Gemini (Google)" },
     causes: [
       "Arrosages trop espacés, surtout quand il fait chaud.",
       "Petit pot ou pot en terre cuite : la terre sèche vite.",
@@ -73,8 +73,8 @@ export const PROBLEMES = [
     titre: "Bouts des feuilles bruns et secs",
     emoji: "🍂",
     signes: "Seules les pointes ou les bords des feuilles brunissent et deviennent secs et cassants. Le reste de la feuille est vert.",
-    image: "images/problemes/pointes-seches.svg",
-    credit: null,
+    image: "images/problemes/pointes-seches.jpg",
+    credit: { texte: "Image créée avec l'IA Gemini (Google)" },
     causes: [
       "Air trop sec, souvent à cause du chauffage en hiver.",
       "Eau du robinet très calcaire, ou trop d'engrais.",
@@ -95,7 +95,7 @@ export const PROBLEMES = [
     emoji: "🟡",
     signes: "Les feuilles (souvent les plus jeunes) deviennent jaune pâle, mais les nervures restent bien vertes.",
     image: "images/problemes/chlorose.jpg",
-    credit: { auteur: "Dacnoh", ...BY_SA_3, page: COMMONS + "Capsicum_annuum_clorosis.jpg" },
+    credit: { texte: "Image créée avec l'IA Gemini (Google)" },
     causes: [
       "Manque d'engrais (la plante a épuisé sa terre).",
       "Eau trop calcaire : la plante n'arrive plus à prendre le fer de la terre.",
@@ -115,7 +115,7 @@ export const PROBLEMES = [
     emoji: "☀️",
     signes: "Grandes taches pâles, beiges ou brunes et sèches, sur les feuilles les plus exposées au soleil (côté fenêtre).",
     image: "images/problemes/coup-de-soleil.jpg",
-    credit: { auteur: "Secretlondon", ...BY_SA_4, page: COMMONS + "Sunburnt_rubber_plant_leaf_aug_21.jpg" },
+    credit: { texte: "Image créée avec l'IA Gemini (Google)" },
     causes: [
       "Plante déplacée d'un coup au plein soleil (sortie au jardin, nouvelle fenêtre).",
       "Soleil direct derrière une vitre en été, surtout l'après-midi.",
@@ -135,7 +135,7 @@ export const PROBLEMES = [
     emoji: "🌑",
     signes: "Tiges longues, fines et molles, avec beaucoup d'espace entre les feuilles. Feuilles petites et pâles. La plante penche vers la fenêtre.",
     image: "images/problemes/manque-lumiere.jpg",
-    credit: { auteur: "சஞ்சீவி சிவகுமார்", ...BY_SA_4, page: COMMONS + "Etiolation_of_plants.JPG" },
+    credit: { texte: "Image créée avec l'IA Gemini (Google)" },
     causes: [
       "Plante trop loin d'une fenêtre, ou pièce sombre.",
       "Jours courts en hiver.",
@@ -153,8 +153,8 @@ export const PROBLEMES = [
     titre: "Feuilles qui tombent d'un coup",
     emoji: "🍃",
     signes: "La plante perd beaucoup de feuilles en peu de jours, souvent encore vertes ou à peine jaunies. Fréquent chez le ficus.",
-    image: "images/problemes/chute-feuilles.svg",
-    credit: null,
+    image: "images/problemes/chute-feuilles.jpg",
+    credit: { texte: "Image créée avec l'IA Gemini (Google)" },
     causes: [
       "Changement de place, de lumière ou de température (déménagement, plante qui vient d'être achetée).",
       "Courant d'air froid (porte, fenêtre ouverte en hiver) ou radiateur tout proche.",
@@ -208,7 +208,7 @@ export const PROBLEMES = [
     emoji: "🐜",
     signes: "Groupes de petits insectes (verts, noirs ou gris) sur les jeunes pousses et sous les feuilles. Feuilles collantes ou déformées.",
     image: "images/problemes/pucerons.jpg",
-    credit: { auteur: "Lamiot", ...BY_SA_3, page: COMMONS + "Aphids_on_nasturtium_stem_1728.JPG" },
+    credit: { texte: "Image créée avec l'IA Gemini (Google)" },
     causes: ["Pucerons, attirés par les pousses tendres, surtout au printemps."],
     conseils: [
       "Écrasez-les avec les doigts ou passez la plante sous un jet d'eau.",
@@ -224,7 +224,7 @@ export const PROBLEMES = [
     emoji: "🦟",
     signes: "Petites mouches noires qui volent autour de la plante ou marchent sur la terre, surtout quand on arrose.",
     image: "images/problemes/moucherons.jpg",
-    credit: { auteur: "Python (Peter Rühr)", licence: "CC BY 3.0", lienLicence: "https://creativecommons.org/licenses/by/3.0/deed.fr", page: COMMONS + "Trauerfliege.JPG" },
+    credit: { texte: "Image créée avec l'IA Gemini (Google)" },
     causes: ["Mouches des terreaux (sciarides) : leurs larves vivent dans une terre qui reste humide."],
     conseils: [
       "Laissez sécher le dessus de la terre entre deux arrosages : les larves ne supportent pas la terre sèche.",
