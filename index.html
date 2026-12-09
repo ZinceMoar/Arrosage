@@ -152,6 +152,7 @@
       <h2 id="titre-menu"></h2>
       <button type="button" id="bouton-menu-modifier" class="bouton large">✏️ Modifier la plante</button>
       <button type="button" id="bouton-menu-historique" class="bouton large">📜 Voir l'historique des arrosages</button>
+      <button type="button" id="bouton-menu-probleme" class="bouton large">🩺 Ma plante va mal</button>
       <button class="bouton large">Annuler</button>
     </form>
   </dialog>
@@ -181,6 +182,43 @@
       <div class="actions">
         <span class="espace"></span>
         <button class="bouton principal">Fermer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="fenetre-probleme">
+    <form method="dialog">
+      <!-- Étape 1 : choisir le problème qui ressemble à celui de la plante -->
+      <div id="etape-liste">
+        <h2 id="titre-probleme"></h2>
+        <p class="aide">Touchez le problème qui ressemble le plus à celui de votre plante pour voir les causes et quoi faire.</p>
+        <p id="rythme-probleme" class="conseil" hidden></p>
+        <ul id="liste-problemes" class="problemes"></ul>
+      </div>
+      <!-- Étape 2 : fiche du problème choisi -->
+      <div id="etape-fiche" hidden>
+        <h2 id="titre-fiche"></h2>
+        <figure class="photo-probleme">
+          <img id="image-fiche" alt="" width="320" height="240">
+          <figcaption id="credit-fiche"></figcaption>
+        </figure>
+        <p id="signes-fiche"></p>
+        <h3>Causes possibles</h3>
+        <ul id="causes-fiche"></ul>
+        <h3>Que faire ?</h3>
+        <ul id="conseils-fiche"></ul>
+        <div class="arrosage-fiche">
+          <h3>💧 Arrosage</h3>
+          <p id="arrosage-fiche"></p>
+        </div>
+        <p class="aide">Sources : <span id="sources-fiche"></span></p>
+      </div>
+      <div class="actions">
+        <button type="button" id="bouton-fiche-retour" class="bouton" hidden>← Autres problèmes</button>
+        <span class="espace"></span>
+        <button class="bouton">Fermer</button>
+        <button type="button" id="bouton-fiche-regle" class="bouton principal" hidden>✅ C'est réglé</button>
+        <button type="button" id="bouton-fiche-choisir" class="bouton principal" hidden>C'est ce problème</button>
       </div>
     </form>
   </dialog>

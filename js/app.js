@@ -2,7 +2,8 @@
 
 import { TYPES_DE_PLANTES, SAISONS, BESOIN_EN_EAU } from "./plantes.js";
 import { chercher, reconnaitre } from "./catalogue.js";
-import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, cultureDe, ajouterJours, ecartEnJours, historiqueDe, apresArrosage, sansDate, avecDateChangee, dateRepoussee, reportDe, facteurAppris } from "./calcul.js";
+import { PROBLEMES, SOURCES, problemeDe } from "./problemes.js";
+import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, cultureDe, ajouterJours, ecartEnJours, historiqueDe, apresArrosage, sansDate, avecDateChangee, dateRepoussee, reportDe, facteurAppris, alerteDe, rythmeRecent, intervalleSansAlerte } from "./calcul.js";
 import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
 import { creerFichierAgenda } from "./agenda.js";
 import { creerExport, lireFichier, FichierInvalide } from "./sauvegarde.js";
@@ -133,7 +134,8 @@ function frequence(plante, saison) {
 
 function carte({ plante, prochaine, joursRestants, raisons }, saison) {
   const li = document.createElement("li");
-  li.className = "carte" + (joursRestants < 0 ? " retard" : "");
+  const alerte = alerteDe(plante);
+  li.className = "carte" + (joursRestants < 0 ? " retard" : "") + (alerte ? " malade" : "");
 
   const emoji = document.createElement("span");
   emoji.className = "emoji";
@@ -159,6 +161,12 @@ function carte({ plante, prochaine, joursRestants, raisons }, saison) {
     const conseil = document.createElement("small");
     conseil.textContent = "💧 Pot sans trou : arrosez peu à la fois";
     infos.append(conseil);
+  }
+  if (alerte) {
+    const ligne = document.createElement("small");
+    ligne.className = "alerte-carte";
+    ligne.textContent = texteAlerte(plante, alerte);
+    infos.append(ligne);
   }
   if (raisons.length) {
     const pourquoi = document.createElement("small");
@@ -187,6 +195,17 @@ function carte({ plante, prochaine, joursRestants, raisons }, saison) {
   li.append(emoji, nom, infos, boutons);
   activerGlissement(li, plante);
   return li;
+}
+
+// Ligne affichée sur la carte d'une plante qui a une alerte : le problème, depuis quand, l'effet sur l'arrosage.
+function texteAlerte(plante, alerte) {
+  const jours = alerte.depuis ? ecartEnJours(alerte.depuis, aujourdhui()) : 0;
+  const depuis = jours >= 1 ? ` depuis ${jours === 1 ? "1 jour" : `${jours} jours`}` : "";
+  const coef = alerte.probleme.arrosage.coef;
+  const effet = coef > 1 ? " · arrosage espacé" : coef < 1 ? " · arrosage rapproché" : "";
+  // Au bout de 2 semaines, on demande si ça va mieux.
+  const question = jours >= 14 ? " · Ça va mieux ?" : "";
+  return `🩺 ${alerte.probleme.titre}${depuis}${effet}${question}`;
 }
 
 // ---------- Glisser une plante vers la gauche ou la droite pour la supprimer ----------
@@ -355,11 +374,19 @@ let planteDuMenu = null;
 function ouvrirMenu(plante) {
   planteDuMenu = plante;
   $("titre-menu").textContent = `${typeDe(plante).emoji} ${plante.nom}`;
+  const alerte = alerteDe(plante);
+  $("bouton-menu-probleme").textContent = alerte ? `🩺 Problème en cours : ${alerte.probleme.titre}` : "🩺 Ma plante va mal";
   fenetreMenu.showModal();
 }
 
 $("bouton-menu-modifier").addEventListener("click", () => { fenetreMenu.close(); ouvrirFormulaire(planteDuMenu); });
 $("bouton-menu-historique").addEventListener("click", () => { fenetreMenu.close(); ouvrirHistorique(planteDuMenu); });
+$("bouton-menu-probleme").addEventListener("click", () => {
+  fenetreMenu.close();
+  // Alerte en cours : on montre directement sa fiche (avec « C'est réglé ») ; sinon la liste des problèmes.
+  const alerte = alerteDe(planteDuMenu);
+  ouvrirProblemes(planteDuMenu, alerte?.probleme.id);
+});
 
 function texteIlYA(jours) {
   if (jours === 0) return "aujourd'hui";
@@ -377,8 +404,8 @@ function ouvrirHistorique(plante, garderInfo = false) {
     : "Un seul arrosage enregistré pour l'instant.";
   // Ce que l'appli a appris de cette plante (arrosages repoussés).
   const saison = saisonDe(jour, donnees.hemisphere);
-  const avec = intervalle(plante, saison, donnees.hemisphere);
-  const sans = intervalle({ ...plante, repousses: [] }, saison, donnees.hemisphere);
+  const avec = intervalleSansAlerte(plante, saison, donnees.hemisphere);
+  const sans = intervalleSansAlerte({ ...plante, repousses: [] }, saison, donnees.hemisphere);
   const appris = !plante.joursPerso && avec !== sans;
   $("zone-appris").hidden = !appris;
   if (appris) {
@@ -495,6 +522,138 @@ $("bouton-oublier").addEventListener("click", () => {
   $("fenetre-historique").close();
   enregistrer();
   message(`${plante.nom} : retour aux jours conseillés ✓`, () => { plante.repousses = avant; enregistrer(); });
+});
+
+// ---------- Ma plante va mal ----------
+// 1) liste illustrée des problèmes courants (js/problemes.js) ; 2) fiche du problème choisi :
+// causes, quoi faire, et effet sur l'arrosage. « C'est ce problème » active l'alerte sur la plante
+// (l'arrosage est adapté) jusqu'à « C'est réglé ».
+
+const fenetreProbleme = $("fenetre-probleme");
+let planteDuProbleme = null;
+let problemeAffiche = null;
+
+const joursTexte = (n) => (n === 1 ? "tous les jours" : `tous les ${n} jours`);
+
+function ouvrirProblemes(plante, idFiche = null) {
+  planteDuProbleme = plante;
+  $("titre-probleme").textContent = `🩺 ${plante.nom} : quel est le problème ?`;
+  const alerte = alerteDe(plante);
+
+  // Indice tiré de l'historique : arrosée bien plus souvent (ou plus rarement) que conseillé ?
+  const rythme = rythmeRecent(plante, aujourdhui(), donnees.hemisphere);
+  const zone = $("rythme-probleme");
+  zone.hidden = !rythme || rythme.tendance === "normal";
+  if (rythme && rythme.tendance !== "normal") {
+    const moyenne = String(rythme.moyenne).replace(".", ",");
+    zone.textContent = `📜 Ces dernières semaines, vous l'avez arrosée en moyenne tous les ${moyenne} jours, alors que l'appli conseille ${joursTexte(rythme.conseille)} en ce moment. ` +
+      (rythme.tendance === "souvent" ? "C'est plus souvent que conseillé : le problème vient peut-être d'un excès d'eau." : "C'est moins souvent que conseillé : le problème vient peut-être d'un manque d'eau.");
+  }
+  const indice = rythme?.tendance === "souvent" ? "trop-eau" : rythme?.tendance === "rarement" ? "manque-eau" : null;
+
+  $("liste-problemes").replaceChildren(...PROBLEMES.map((p) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    if (alerte?.probleme.id === p.id) b.classList.add("actif");
+    else if (indice === p.id) b.classList.add("indice");
+    const img = Object.assign(document.createElement("img"), { src: p.image, alt: "", loading: "lazy", width: 320, height: 240 });
+    const titre = document.createElement("span");
+    titre.textContent = `${p.emoji} ${p.titre}`;
+    if (alerte?.probleme.id === p.id) titre.append(Object.assign(document.createElement("small"), { textContent: "En cours" }));
+    else if (indice === p.id) titre.append(Object.assign(document.createElement("small"), { textContent: "👉 Possible d'après vos arrosages" }));
+    b.append(img, titre);
+    b.addEventListener("click", () => afficherFiche(p.id));
+    li.append(b);
+    return li;
+  }));
+  if (idFiche) afficherFiche(idFiche);
+  else afficherListe();
+  if (!fenetreProbleme.open) fenetreProbleme.showModal();
+}
+
+function afficherListe() {
+  problemeAffiche = null;
+  $("etape-liste").hidden = false;
+  $("etape-fiche").hidden = true;
+  $("bouton-fiche-retour").hidden = true;
+  $("bouton-fiche-choisir").hidden = true;
+  $("bouton-fiche-regle").hidden = true;
+  fenetreProbleme.scrollTop = 0;
+}
+
+function lienExterne(texte, href) {
+  return Object.assign(document.createElement("a"), { textContent: texte, href, target: "_blank", rel: "noopener noreferrer" });
+}
+
+function afficherFiche(id) {
+  const p = problemeDe(id);
+  const plante = planteDuProbleme;
+  if (!p || !plante) return;
+  problemeAffiche = p;
+  const enCours = alerteDe(plante)?.probleme.id === p.id;
+  $("etape-liste").hidden = true;
+  $("etape-fiche").hidden = false;
+  $("titre-fiche").textContent = `${p.emoji} ${p.titre}`;
+  $("image-fiche").src = p.image;
+  $("image-fiche").alt = `Exemple : ${p.titre}`;
+  const credit = $("credit-fiche");
+  if (p.credit) {
+    const licence = p.credit.lienLicence ? lienExterne(p.credit.licence, p.credit.lienLicence) : p.credit.licence;
+    credit.replaceChildren("Photo : ", lienExterne(p.credit.auteur, p.credit.page), ", ", licence, ", Wikimedia Commons");
+  } else {
+    credit.replaceChildren("Dessin fait pour l'appli");
+  }
+  $("signes-fiche").textContent = `À quoi ça ressemble : ${p.signes}`;
+  const puces = (liste) => liste.map((t) => Object.assign(document.createElement("li"), { textContent: t }));
+  $("causes-fiche").replaceChildren(...puces(p.causes));
+  $("conseils-fiche").replaceChildren(...puces(p.conseils));
+
+  // Effet sur l'arrosage de cette plante, avec le nombre de jours avant / après.
+  const saison = saisonDe(aujourdhui(), donnees.hemisphere);
+  const sans = intervalleSansAlerte(plante, saison, donnees.hemisphere);
+  const avec = intervalle({ ...plante, alerte: { probleme: p.id } }, saison, donnees.hemisphere);
+  let texte = p.arrosage.texte;
+  if (avec !== sans) texte += ` Pour ${plante.nom} : ${joursTexte(avec)} au lieu de ${joursTexte(sans).replace("tous les ", "")}, jusqu'à ce que vous indiquiez que c'est réglé.`;
+  $("arrosage-fiche").textContent = texte;
+
+  const sources = $("sources-fiche");
+  sources.replaceChildren();
+  p.sources.forEach((cle, i) => {
+    if (i) sources.append(" · ");
+    sources.append(lienExterne(SOURCES[cle].nom, SOURCES[cle].lien));
+  });
+
+  $("bouton-fiche-retour").hidden = false;
+  $("bouton-fiche-choisir").hidden = enCours;
+  $("bouton-fiche-choisir").textContent = alerteDe(plante) ? "C'est plutôt ce problème" : "C'est ce problème";
+  $("bouton-fiche-regle").hidden = !enCours;
+  fenetreProbleme.scrollTop = 0;
+}
+
+$("bouton-fiche-retour").addEventListener("click", afficherListe);
+
+$("bouton-fiche-choisir").addEventListener("click", () => {
+  const plante = planteDuProbleme;
+  const p = problemeAffiche;
+  const avant = plante.alerte ?? null;
+  const saison = saisonDe(aujourdhui(), donnees.hemisphere);
+  const ancienne = intervalle(plante, saison, donnees.hemisphere);
+  plante.alerte = { probleme: p.id, depuis: aujourdhui() };
+  const nouvelle = intervalle(plante, saison, donnees.hemisphere);
+  fenetreProbleme.close();
+  enregistrer();
+  const effet = nouvelle !== ancienne ? ` Arrosage ${nouvelle > ancienne ? "espacé" : "rapproché"} : ${joursTexte(nouvelle)}.` : "";
+  message(`🩺 ${plante.nom} : « ${p.titre} » noté.${effet}`, () => { plante.alerte = avant; enregistrer(); });
+});
+
+$("bouton-fiche-regle").addEventListener("click", () => {
+  const plante = planteDuProbleme;
+  const avant = plante.alerte;
+  plante.alerte = null;
+  fenetreProbleme.close();
+  enregistrer();
+  message(`✅ ${plante.nom} va mieux : arrosage normal, ${frequence(plante, saisonDe(aujourdhui(), donnees.hemisphere))}.`, () => { plante.alerte = avant; enregistrer(); });
 });
 
 // ---------- Formulaire d'ajout / modification ----------

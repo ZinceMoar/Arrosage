@@ -3,6 +3,7 @@
 
 import { TYPES_DE_PLANTES, METEO, LIEUX, EXPOSITIONS, CULTURE, CULTURES, TAILLES_POT, MATIERES_POT, APPRENTISSAGE, BESOIN_EN_EAU } from "./plantes.js";
 import { reconnaitre } from "./catalogue.js";
+import { problemeDe } from "./problemes.js";
 
 const UN_JOUR = 24 * 60 * 60 * 1000;
 
@@ -48,7 +49,14 @@ export function typeDe(plante) {
 // Nombre de jours entre deux arrosages pour cette plante, à cette saison.
 // La fréquence choisie à la main est gardée telle quelle ; sinon on ajuste selon le pot ou la pleine terre,
 // puis selon ce que l'appli a appris de cette plante (voir « Apprentissage » plus bas).
+// Si une alerte « Ma plante va mal » est active, le résultat est ensuite multiplié par son coefficient
+// (arrosages espacés pour trop d'eau, rapprochés pour un manque d'eau), même pour « Tous les X jours ».
 export function intervalle(plante, saison, hemisphere = "nord") {
+  return Math.max(1, Math.round(intervalleSansAlerte(plante, saison, hemisphere) * facteurAlerte(plante)));
+}
+
+// Nombre de jours conseillé sans tenir compte d'une alerte en cours.
+export function intervalleSansAlerte(plante, saison, hemisphere = "nord") {
   if (plante.joursPerso) return plante.joursPerso;
   return Math.max(1, Math.round(intervalleDeBase(plante, saison) * facteurAppris(plante, hemisphere)));
 }
@@ -316,4 +324,34 @@ export function facteurAppris(plante, hemisphere = "nord") {
     f = Math.min(APPRENTISSAGE.max, Math.max(APPRENTISSAGE.min, f));
   }
   return f;
+}
+
+// ---------- Alerte « Ma plante va mal » ----------
+// plante.alerte = { probleme: identifiant (voir js/problemes.js), depuis: date « AAAA-MM-JJ » }.
+// Elle reste active jusqu'à ce qu'on indique que c'est réglé.
+
+export function alerteDe(plante) {
+  const a = plante.alerte;
+  if (!a || typeof a !== "object") return null;
+  const probleme = problemeDe(a.probleme);
+  return probleme ? { probleme, depuis: typeof a.depuis === "string" ? a.depuis : null } : null;
+}
+
+export function facteurAlerte(plante) {
+  return alerteDe(plante)?.probleme.arrosage.coef ?? 1;
+}
+
+// Rythme des derniers arrosages comparé au conseil, pour aider à trouver le problème.
+// On regarde les arrosages des 60 derniers jours (au moins 3, donc 2 écarts).
+// Renvoie { moyenne, conseille, tendance: "souvent" | "rarement" | "normal" } ou null.
+export function rythmeRecent(plante, aujourdhui, hemisphere = "nord") {
+  const debut = ajouterJours(aujourdhui, -60);
+  const dates = historiqueDe(plante).filter((d) => d >= debut && d <= aujourdhui);
+  if (dates.length < 3) return null;
+  const moyenne = ecartEnJours(dates.at(-1), dates[0]) / (dates.length - 1);
+  const conseille = intervalleSansAlerte(plante, saisonDe(aujourdhui, hemisphere), hemisphere);
+  // Arroser chaque jour une plante qui en a besoin tous les 1 ou 2 jours n'est pas « trop souvent ».
+  const tendance = moyenne <= conseille * 0.7 && conseille - moyenne >= 1.5 ? "souvent"
+    : moyenne >= conseille * 1.5 && moyenne - conseille >= 2 ? "rarement" : "normal";
+  return { moyenne: Math.round(moyenne * 10) / 10, conseille, tendance };
 }
