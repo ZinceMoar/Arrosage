@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'">
+<title>Test : ouvrir Google Lens</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; line-height: 1.4; }
+  a { display: block; margin: 12px 0; padding: 14px; border: 1px solid #c9d6cc; border-radius: 12px; color: #2f7d4f; font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<h1>Test : ouvrir Google Lens</h1>
+<p>Page de test provisoire. Touchez chaque bouton, puis revenez ici. Notez les numéros qui ouvrent l'appareil photo de Google Lens.</p>
+<a href="intent://lens#Intent;scheme=googleapp;package=com.google.android.googlequicksearchbox;end">1. Appli Google → Lens</a>
+<a href="googleapp://lens">2. Lien direct Lens</a>
+<a href="intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.google.ar.lens;end">3. Appli « Google Lens »</a>
+<a href="intent://lens.google.com/#Intent;scheme=https;package=com.google.android.googlequicksearchbox;end">4. Site Lens dans l'appli Google</a>
+<a href="https://images.google.com/">5. Google Images (icône appareil photo dans la barre de recherche)</a>
+</body>
+</html>

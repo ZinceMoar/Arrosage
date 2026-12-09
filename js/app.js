@@ -807,8 +807,8 @@ function direLens(texte) {
 // Sur Android, le bouton ouvre directement l'appli Google Lens (ou le site si elle est absente).
 if (/Android/i.test(navigator.userAgent)) {
   const bouton = $("bouton-lens");
-  bouton.href = "intent://lens/#Intent;scheme=googleapp;package=com.google.android.googlequicksearchbox;" +
-    "S.browser_fallback_url=https%3A%2F%2Flens.google.com%2F;end";
+  bouton.href = "intent://lens#Intent;scheme=googleapp;package=com.google.android.googlequicksearchbox;" +
+    "S.browser_fallback_url=https%3A%2F%2Fimages.google.com%2F;end";
   bouton.removeAttribute("target");
 }
 $("bouton-lens").addEventListener("click", () =>
