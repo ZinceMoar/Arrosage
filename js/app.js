@@ -379,8 +379,23 @@ function ouvrirMenu(plante) {
   fenetreMenu.showModal();
 }
 
-$("bouton-menu-modifier").addEventListener("click", () => { fenetreMenu.close(); ouvrirFormulaire(planteDuMenu); });
-$("bouton-menu-historique").addEventListener("click", () => { fenetreMenu.close(); ouvrirHistorique(planteDuMenu); });
+// Fenêtre ouverte depuis le menu : le bouton retour du téléphone ramène au menu de la plante.
+function retourAuMenu(fenetreOuverte, plante) {
+  ajouterEtape(fenetreOuverte, () => { fenetreOuverte.close(); ouvrirMenu(plante); });
+}
+
+$("bouton-menu-modifier").addEventListener("click", () => {
+  const plante = planteDuMenu;
+  fenetreMenu.close();
+  ouvrirFormulaire(plante);
+  retourAuMenu(fenetre, plante);
+});
+$("bouton-menu-historique").addEventListener("click", () => {
+  const plante = planteDuMenu;
+  fenetreMenu.close();
+  ouvrirHistorique(plante);
+  retourAuMenu($("fenetre-historique"), plante);
+});
 $("bouton-menu-probleme").addEventListener("click", () => {
   fenetreMenu.close();
   // Alerte en cours : on montre directement sa fiche (avec « C'est réglé ») ; sinon la liste des problèmes.
@@ -869,7 +884,11 @@ $("bouton-coller").addEventListener("click", async () => {
 // ---------- Nouvelle plante en 2 étapes : 1) le nom, 2) le reste ----------
 // Pour modifier une plante, tout est affiché d'un coup.
 
+let retirerEtapeNom = null; // bouton retour à l'étape 2 = revenir à l'étape 1
+
 function etapeNom() {
+  retirerEtapeNom?.();
+  retirerEtapeNom = null;
   $("etape-nom").hidden = false;
   $("etape-details").hidden = true;
   formulaire.nom.focus();
@@ -885,12 +904,15 @@ function etapeDetails() {
     const t = TYPES_DE_PLANTES.find((x) => x.id === connue?.type);
     $("texte-nom-choisi").textContent = `${t ? t.emoji + " " : ""}${formulaire.nom.value}`;
     $("etape-nom").hidden = true;
+    if (!retirerEtapeNom) retirerEtapeNom = ajouterEtape(fenetre, etapeNom);
   }
   $("etape-details").hidden = false;
   fenetre.scrollTop = 0;
 }
 
 $("bouton-suivant").addEventListener("click", etapeDetails);
+// Fenêtre fermée : ses étapes sont oubliées (voir js/retour.js).
+fenetre.addEventListener("close", () => { retirerEtapeNom = null; });
 $("bouton-changer-nom").addEventListener("click", () => { direLens(""); etapeNom(); });
 $("bouton-annuler-nom").addEventListener("click", () => fenetre.close());
 
