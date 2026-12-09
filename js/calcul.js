@@ -85,7 +85,7 @@ export function facteurCulture(plante) {
 
 // En pot ou en pleine terre, et comment est le pot. Les plantes enregistrées avant ce choix
 // prennent les valeurs par défaut (pot moyen en plastique avec un trou, ou pleine terre pour
-// « Arbuste ou plante en pleine terre ») : leurs rappels ne changent donc pas.
+// « Arbuste ou plante ») : leurs rappels ne changent donc pas.
 // Une plante dedans est forcément en pot.
 export function cultureDe(plante) {
   let culture = CULTURES.includes(plante.culture) ? plante.culture : typeDe(plante).pleineTerre ? "pleine-terre" : "pot";
