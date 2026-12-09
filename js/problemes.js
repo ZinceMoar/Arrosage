@@ -4,6 +4,7 @@
 // arrosage.coef : le nombre de jours entre deux arrosages est multiplié par ce nombre
 // tant que l'alerte est active (1,5 = arrosages espacés, 0,75 = arrosages rapprochés, 1 = rien ne change).
 //
+// Sans image (image: null), la liste affiche l'emoji du problème à la place.
 // Les images sont dans images/problemes/ (copiées dans l'appli : elles s'affichent sans internet).
 // La plupart ont été créées avec l'IA Gemini et choisies par Zamora ; les autres viennent de
 // Wikimedia Commons, sous licence libre (auteur et licence indiqués ci-dessous et affichés sous la photo).
@@ -20,6 +21,12 @@
 //                 https://extension.psu.edu/pest-and-disease-problems-of-indoor-plants
 //   [Clemson]     Clemson Extension, « Houseplant Diseases & Disorders »
 //                 https://hgic.clemson.edu/factsheet/houseplant-diseases-disorders/
+//   [RHS-mildiou] RHS, « Downy mildews » https://www.rhs.org.uk/disease/downy-mildews
+//   [RHS-rouille] RHS, « Rust diseases » https://www.rhs.org.uk/disease/rust-diseases
+//   [RHS-botrytis] RHS, « Grey mould » https://www.rhs.org.uk/disease/grey-mould
+//   [RHS-fumagine] RHS, « Sooty moulds » https://www.rhs.org.uk/biodiversity/sooty-moulds
+//   [RHS-thrips]  RHS, « Glasshouse thrips » https://www.rhs.org.uk/biodiversity/glasshouse-thrips
+//   [RHS-aleurodes] RHS, « Glasshouse whitefly » https://www.rhs.org.uk/advice/profile?pid=193
 //   [UMN]         University of Minnesota Extension, « Managing insects on indoor plants »
 //                 https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/insects-on-indoor-plants
 
@@ -251,6 +258,141 @@ export const PROBLEMES = [
     arrosage: { coef: 1, texte: "Le rythme d'arrosage ne change pas : arrosez la terre, jamais les feuilles." },
     sources: ["RHS-oidium", "PSU"],
   },
+  {
+    id: "pourriture-racines",
+    titre: "Pourriture des racines",
+    emoji: "🥀",
+    signes: "La plante s'affaisse et fane alors que la terre est humide. Le pied de la tige devient noir ou brun et mou. Les racines sont brunes, molles et sentent mauvais (des racines saines sont blanches ou claires et fermes).",
+    image: null,
+    credit: null,
+    causes: [
+      "Terre gorgée d'eau trop longtemps : les racines manquent d'air et des champignons les attaquent.",
+      "Pot sans trou, soucoupe jamais vidée, terre trop lourde.",
+    ],
+    conseils: [
+      "Arrêtez d'arroser.",
+      "Sortez la plante du pot et coupez toutes les racines brunes et molles avec des ciseaux propres.",
+      "Rempotez dans de la terre neuve, dans un pot propre percé. N'arrosez que lorsque le dessus de la terre a séché.",
+      "Si le pied de la tige est pourri, la plante est souvent perdue : vous pouvez essayer de bouturer une tige saine.",
+    ],
+    arrosage: { coef: 1.5, texte: "Arrosages espacés : moitié plus de jours entre deux arrosages, pour que la terre sèche bien." },
+    sources: ["RHS-malade", "Clemson"],
+  },
+  {
+    id: "mildiou",
+    titre: "Taches jaunes dessus, duvet gris dessous",
+    emoji: "🌫️",
+    signes: "Taches jaunes ou brunes sur le dessus des feuilles, avec un léger duvet gris ou violacé juste en dessous. Fréquent sur les tomates, la vigne, les pensées, la laitue, surtout par temps humide.",
+    image: null,
+    credit: null,
+    causes: ["Mildiou : un organisme proche des champignons qui se développe quand les feuilles restent mouillées et que l'air est humide."],
+    conseils: [
+      "Coupez et jetez (pas au compost) les feuilles atteintes.",
+      "Arrosez au pied, le matin, sans mouiller les feuilles.",
+      "Espacez les plantes pour que l'air circule ; pour les tomates, abritez-les de la pluie si possible.",
+    ],
+    arrosage: { coef: 1, texte: "Le rythme d'arrosage ne change pas : arrosez au pied, de préférence le matin." },
+    sources: ["RHS-mildiou"],
+  },
+  {
+    id: "rouille",
+    titre: "Petites pustules orange sous les feuilles",
+    emoji: "🟠",
+    signes: "Petits points en relief orange, rouille ou bruns sous les feuilles (ils laissent une poudre colorée sur le doigt), avec des taches pâles sur le dessus. Fréquent sur géraniums, rosiers, fuchsias.",
+    image: null,
+    credit: null,
+    causes: ["Rouille : un champignon favorisé par l'humidité sur les feuilles."],
+    conseils: [
+      "Retirez les feuilles atteintes dès que vous les voyez, et jetez-les (pas au compost).",
+      "Arrosez au pied sans mouiller les feuilles, et aérez.",
+      "Ramassez les feuilles tombées en automne.",
+    ],
+    arrosage: { coef: 1, texte: "Le rythme d'arrosage ne change pas : arrosez la terre, jamais les feuilles." },
+    sources: ["RHS-rouille"],
+  },
+  {
+    id: "taches-noires",
+    titre: "Taches noires ou brunes sur les feuilles",
+    emoji: "⚫",
+    signes: "Taches rondes ou irrégulières, brunes ou noires, parfois entourées d'un halo jaune. Les feuilles très tachées jaunissent et tombent.",
+    image: null,
+    credit: null,
+    causes: [
+      "Champignons ou bactéries, favorisés par l'eau qui reste sur les feuilles.",
+      "Parfois un coup de froid, ou trop d'eau au pied.",
+    ],
+    conseils: [
+      "Coupez les feuilles tachées et jetez-les (pas au compost).",
+      "Arrosez au pied, sans mouiller les feuilles, et laissez la plante dans un endroit aéré.",
+      "Évitez de brumiser une plante qui a ce problème.",
+    ],
+    arrosage: { coef: 1, texte: "Le rythme d'arrosage ne change pas : arrosez au pied, sans mouiller les feuilles." },
+    sources: ["Clemson", "PSU"],
+  },
+  {
+    id: "pourriture-grise",
+    titre: "Moisissure grise duveteuse",
+    emoji: "🍄",
+    signes: "Une moisissure grise et duveteuse couvre des fleurs fanées, des feuilles ou des tiges, qui deviennent brunes et molles. Un petit nuage de poussière s'envole quand on la touche.",
+    image: null,
+    credit: null,
+    causes: ["Pourriture grise (botrytis) : un champignon qui aime l'air humide et frais, et les fleurs ou feuilles mortes laissées sur la plante."],
+    conseils: [
+      "Retirez les parties atteintes, les fleurs fanées et les feuilles mortes, et jetez-les.",
+      "Aérez : espacez les plantes, ouvrez un peu la fenêtre.",
+      "Évitez de mouiller les feuilles et les fleurs.",
+    ],
+    arrosage: { coef: 1.25, texte: "Arrosages un peu espacés (un quart de jours en plus) : ce champignon aime l'humidité." },
+    sources: ["RHS-botrytis"],
+  },
+  {
+    id: "fumagine",
+    titre: "Dépôt noir comme de la suie",
+    emoji: "🖤",
+    signes: "Une couche noire, comme de la suie, sur le dessus des feuilles. Elle s'enlève en frottant. Les feuilles sont souvent collantes.",
+    image: null,
+    credit: null,
+    causes: ["Fumagine : un champignon noir qui pousse sur le miellat (liquide collant) laissé par des insectes : pucerons, cochenilles, aleurodes."],
+    conseils: [
+      "Cherchez et éliminez les insectes responsables (voir pucerons, cochenilles, aleurodes) : sans eux, la fumagine ne revient pas.",
+      "Nettoyez les feuilles avec une éponge douce et de l'eau tiède savonneuse, puis rincez.",
+    ],
+    arrosage: { coef: 1, texte: "Le rythme d'arrosage ne change pas." },
+    sources: ["RHS-fumagine"],
+  },
+  {
+    id: "thrips",
+    titre: "Feuilles argentées, piquées de points noirs",
+    emoji: "🔍",
+    signes: "Taches argentées ou grises sur les feuilles, avec de minuscules points noirs. Les fleurs peuvent être tachées ou déformées. Les insectes sont très fins et allongés (1 à 2 mm).",
+    image: null,
+    credit: null,
+    causes: ["Thrips : minuscules insectes qui grattent les feuilles pour se nourrir, surtout par temps chaud et sec."],
+    conseils: [
+      "Isolez la plante.",
+      "Douchez le feuillage à l'eau tiède, dessus et dessous.",
+      "Posez un piège bleu ou jaune collant près de la plante.",
+      "Coupez les fleurs et feuilles très abîmées. Recommencez chaque semaine pendant quelques semaines.",
+    ],
+    arrosage: { coef: 1, texte: "Le rythme d'arrosage ne change pas." },
+    sources: ["RHS-thrips", "UMN"],
+  },
+  {
+    id: "aleurodes",
+    titre: "Petites mouches blanches sous les feuilles",
+    emoji: "🪰",
+    signes: "De minuscules mouches blanches s'envolent quand on secoue la plante. Elles vivent sous les feuilles, qui deviennent collantes, puis parfois noires (fumagine).",
+    image: null,
+    credit: null,
+    causes: ["Aleurodes (« mouches blanches ») : insectes suceurs de sève, fréquents en intérieur, en véranda et sur les tomates."],
+    conseils: [
+      "Posez un piège jaune collant près de la plante.",
+      "Passez l'aspirateur doucement au-dessus des feuilles pour attraper les adultes, ou douchez le dessous des feuilles.",
+      "Recommencez chaque semaine pendant un mois : les œufs éclosent par vagues.",
+    ],
+    arrosage: { coef: 1, texte: "Le rythme d'arrosage ne change pas." },
+    sources: ["RHS-aleurodes", "UMN"],
+  },
 ];
 
 export const SOURCES = {
@@ -260,6 +402,12 @@ export const SOURCES = {
   "RHS-oidium": { nom: "RHS : oïdium (en anglais)", lien: "https://www.rhs.org.uk/advice/profile?pid=253" },
   PSU: { nom: "Penn State Extension : maladies et parasites des plantes d'intérieur (en anglais)", lien: "https://extension.psu.edu/pest-and-disease-problems-of-indoor-plants" },
   Clemson: { nom: "Clemson Extension : maladies des plantes d'intérieur (en anglais)", lien: "https://hgic.clemson.edu/factsheet/houseplant-diseases-disorders/" },
+  "RHS-mildiou": { nom: "RHS : mildiou (en anglais)", lien: "https://www.rhs.org.uk/disease/downy-mildews" },
+  "RHS-rouille": { nom: "RHS : rouilles (en anglais)", lien: "https://www.rhs.org.uk/disease/rust-diseases" },
+  "RHS-botrytis": { nom: "RHS : pourriture grise (en anglais)", lien: "https://www.rhs.org.uk/disease/grey-mould" },
+  "RHS-fumagine": { nom: "RHS : fumagine (en anglais)", lien: "https://www.rhs.org.uk/biodiversity/sooty-moulds" },
+  "RHS-thrips": { nom: "RHS : thrips des serres (en anglais)", lien: "https://www.rhs.org.uk/biodiversity/glasshouse-thrips" },
+  "RHS-aleurodes": { nom: "RHS : aleurodes (en anglais)", lien: "https://www.rhs.org.uk/advice/profile?pid=193" },
   UMN: { nom: "Université du Minnesota : insectes des plantes d'intérieur (en anglais)", lien: "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/insects-on-indoor-plants" },
 };
 

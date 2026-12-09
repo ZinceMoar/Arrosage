@@ -573,7 +573,10 @@ function ouvrirProblemes(plante, idFiche = null) {
     b.type = "button";
     if (alerte?.probleme.id === p.id) b.classList.add("actif");
     else if (indice === p.id) b.classList.add("indice");
-    const img = Object.assign(document.createElement("img"), { src: p.image, alt: "", loading: "lazy", width: 320, height: 240 });
+    // Pas encore d'image pour ce problème : on montre son emoji en grand.
+    const img = p.image
+      ? Object.assign(document.createElement("img"), { src: p.image, alt: "", loading: "lazy", width: 320, height: 240 })
+      : Object.assign(document.createElement("div"), { className: "sans-image", textContent: p.emoji });
     const titre = document.createElement("span");
     titre.textContent = `${p.emoji} ${p.titre}`;
     if (alerte?.probleme.id === p.id) titre.append(Object.assign(document.createElement("small"), { textContent: "En cours" }));
@@ -623,8 +626,11 @@ function afficherFiche(id, depuisListe = true) {
   $("etape-liste").hidden = true;
   $("etape-fiche").hidden = false;
   $("titre-fiche").textContent = `${p.emoji} ${p.titre}`;
-  $("image-fiche").src = p.image;
-  $("image-fiche").alt = `Exemple : ${p.titre}`;
+  $("image-fiche").closest("figure").hidden = !p.image;
+  if (p.image) {
+    $("image-fiche").src = p.image;
+    $("image-fiche").alt = `Exemple : ${p.titre}`;
+  }
   const credit = $("credit-fiche");
   if (p.credit?.texte) {
     credit.replaceChildren(p.credit.texte);
