@@ -253,3 +253,4 @@ dialog input:not([type="checkbox"]):not([type="radio"]), dialog select {
 .arrosage-fiche { background: var(--vert-clair); border-radius: 10px; padding: 4px 12px; margin: 12px 0; }
 .arrosage-fiche h3 { margin: 8px 0 2px; }
 .arrosage-fiche p { margin: 2px 0 8px; }
+.problemes .sans-image { width: 100%; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; font-size: 3rem; background: var(--vert-clair); }
