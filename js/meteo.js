@@ -58,13 +58,17 @@ export async function chercherVille(nom) {
     .filter(Boolean);
 }
 
-// Récupère la météo des 3 derniers jours et des 4 prochains.
-// Renvoie { majLe, jours: { "AAAA-MM-JJ": { tmax, pluie } } } (températures en °C, pluie en mm).
+// Récupère la température du moment et la météo des 3 derniers jours et des 4 prochains.
+// Renvoie { majLe, maintenant: { temp, heure } | null, jours: { "AAAA-MM-JJ": { tmax, tmin, pluie } } }
+// (températures en °C, pluie en mm, heure « HH:MM » à l'heure de la ville).
+// tmax est la température la plus haute prévue sur la journée : elle sert aux calculs (chaleur),
+// mais l'écran affiche d'abord la température du moment.
 export async function chargerMeteo(ville) {
   const reponse = await demander(ADRESSE_METEO, {
     latitude: ville.latitude,
     longitude: ville.longitude,
-    daily: "temperature_2m_max,precipitation_sum",
+    current: "temperature_2m",
+    daily: "temperature_2m_max,temperature_2m_min,precipitation_sum",
     past_days: 3,
     forecast_days: 4,
     timezone: "auto",
@@ -75,12 +79,17 @@ export async function chargerMeteo(ville) {
   d.time.forEach((date, i) => {
     if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
     const tmax = d.temperature_2m_max?.[i];
+    const tmin = d.temperature_2m_min?.[i];
     const pluie = d.precipitation_sum?.[i];
     jours[date] = {
       tmax: nombre(tmax, -90, 70) ? tmax : null,
+      tmin: nombre(tmin, -90, 70) ? tmin : null,
       pluie: nombre(pluie, 0, 2000) ? pluie : null,
     };
   });
   if (!Object.keys(jours).length) throw new Error("Réponse météo vide");
-  return { majLe: Date.now(), jours };
+  const c = reponse?.current;
+  const heure = typeof c?.time === "string" ? (c.time.match(/T(\d{2}:\d{2})/) || [])[1] : null;
+  const maintenant = c && nombre(c.temperature_2m, -90, 70) && heure ? { temp: c.temperature_2m, heure } : null;
+  return { majLe: Date.now(), maintenant, jours };
 }

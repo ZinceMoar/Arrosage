@@ -34,11 +34,11 @@ function enregistrer() {
 const aujourdhui = () => versTexte(new Date());
 
 // ---------- Météo ----------
-// La dernière météo reçue est gardée sur le téléphone. On la redemande toutes les 3 heures au plus.
+// La dernière météo reçue est gardée sur le téléphone. On la redemande toutes les 30 minutes au plus.
 // Si elle a plus d'un jour (pas d'internet), on l'ignore : les rappels suivent le calendrier normal.
 
 const CLE_METEO = "arrosage-meteo";
-const RAFRAICHIR = 3 * 60 * 60 * 1000;
+const RAFRAICHIR = 30 * 60 * 1000;
 const PERIMEE = 24 * 60 * 60 * 1000;
 const cleVille = (v) => (v ? `${v.latitude},${v.longitude}` : "");
 
@@ -83,7 +83,14 @@ function resumeMeteo() {
   const j = m.jours[aujourdhui()];
   if (!j) return "";
   const morceaux = [`📍 ${donnees.ville.nom}`];
-  if (j.tmax !== null) morceaux.push(`🌡️ ${Math.round(j.tmax)} °C`);
+  // Température du moment (si elle date de moins de 2 h), puis le mini/maxi prévu pour la journée.
+  const n = m.maintenant;
+  const recente = n && typeof n.temp === "number" && Date.now() - m.majLe < 2 * 60 * 60 * 1000;
+  const minMax = typeof j.tmin === "number" && j.tmax !== null
+    ? `${Math.round(j.tmin)} à ${Math.round(j.tmax)} °C aujourd'hui`
+    : j.tmax !== null ? `max ${Math.round(j.tmax)} °C aujourd'hui` : "";
+  if (recente) morceaux.push(`🌡️ ${Math.round(n.temp)} °C à ${n.heure.replace(":", " h ").replace(/^0/, "")}` + (minMax ? ` (${minMax})` : ""));
+  else if (minMax) morceaux.push(`🌡️ ${minMax}`);
   if (j.pluie !== null) morceaux.push(j.pluie >= 1 ? `🌧️ ${Math.round(j.pluie)} mm de pluie` : "☀️ pas de pluie");
   return morceaux.join(" · ");
 }
