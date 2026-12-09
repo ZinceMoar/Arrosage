@@ -598,7 +598,9 @@ function afficherFiche(id) {
   $("image-fiche").src = p.image;
   $("image-fiche").alt = `Exemple : ${p.titre}`;
   const credit = $("credit-fiche");
-  if (p.credit) {
+  if (p.credit?.texte) {
+    credit.replaceChildren(p.credit.texte);
+  } else if (p.credit) {
     const licence = p.credit.lienLicence ? lienExterne(p.credit.licence, p.credit.lienLicence) : p.credit.licence;
     credit.replaceChildren("Photo : ", lienExterne(p.credit.auteur, p.credit.page), ", ", licence, ", Wikimedia Commons");
   } else {

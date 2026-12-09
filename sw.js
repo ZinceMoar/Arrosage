@@ -2,7 +2,7 @@
 // 1) Il garde une copie de l'appli pour qu'elle s'ouvre même sans internet.
 // 2) Quand le téléphone le réveille (Chrome sur Android, appli installée), il affiche un rappel.
 
-const VERSION = "arrosage-v21";
+const VERSION = "arrosage-v22";
 const FICHIERS = [
   "./",
   "index.html",
@@ -17,14 +17,14 @@ const FICHIERS = [
   "js/meteo.js",
   "js/retour.js",
   "js/problemes.js",
-  // Photos et dessins de « Ma plante va mal » (copiés pour s'afficher sans internet)
+  // Images de « Ma plante va mal » (copiés pour s'afficher sans internet)
   "images/problemes/trop-eau.jpg",
   "images/problemes/manque-eau.jpg",
-  "images/problemes/pointes-seches.svg",
+  "images/problemes/pointes-seches.jpg",
   "images/problemes/chlorose.jpg",
   "images/problemes/coup-de-soleil.jpg",
   "images/problemes/manque-lumiere.jpg",
-  "images/problemes/chute-feuilles.svg",
+  "images/problemes/chute-feuilles.jpg",
   "images/problemes/cochenilles.jpg",
   "images/problemes/araignees-rouges.jpg",
   "images/problemes/pucerons.jpg",
