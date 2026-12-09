@@ -1,6 +1,6 @@
 // Fonctionnement de l'écran : affichage des plantes, formulaire, réglages.
 
-import { TYPES_DE_PLANTES, SAISONS } from "./plantes.js";
+import { TYPES_DE_PLANTES, SAISONS, BESOIN_EN_EAU } from "./plantes.js";
 import { chercher, reconnaitre } from "./catalogue.js";
 import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, cultureDe, ajouterJours, ecartEnJours, historiqueDe, apresArrosage, sansDate, avecDateChangee, dateRepoussee, reportDe, facteurAppris } from "./calcul.js";
 import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
@@ -523,6 +523,7 @@ function majDetailType() {
 // Plante telle qu'elle est remplie dans le formulaire (pour calculer la fréquence avant d'enregistrer).
 function planteDuFormulaire() {
   return {
+    nom: formulaire.nom.value.trim(),
     type: formulaire.type.value,
     joursPerso: formulaire.perso.checked ? Number(formulaire.joursPerso.value) || null : null,
     lieu: lieuDe({ type: formulaire.type.value, lieu: formulaire.lieu.value }),
@@ -585,7 +586,9 @@ function majTypeAuto() {
       formulaire.culture.value = cultureDe({ type: plante.type, lieu: "exterieur" }).culture;
     }
     const t = TYPES_DE_PLANTES.find((x) => x.id === plante.type);
-    $("texte-type-auto").textContent = `${t.emoji} Type : ${t.nom} (choisi automatiquement)`;
+    const besoin = BESOIN_EN_EAU[plante.besoin].texte;
+    $("texte-type-auto").textContent = `${t.emoji} Type : ${t.nom} (choisi automatiquement)` +
+      (besoin ? `. ${plante.nom.replace(/\s*\(.*\)$/, "")} : ${besoin}.` : "");
   }
   $("type-auto").hidden = !plante;
   $("zone-type").hidden = Boolean(plante);

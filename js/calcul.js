@@ -1,7 +1,8 @@
 // Calculs de dates : saison du jour, prochain arrosage, plantes à arroser.
 // Les dates sont gérées au format « AAAA-MM-JJ » (ex. 2026-12-07) pour éviter les soucis d'heure.
 
-import { TYPES_DE_PLANTES, METEO, LIEUX, EXPOSITIONS, CULTURE, CULTURES, TAILLES_POT, MATIERES_POT, APPRENTISSAGE } from "./plantes.js";
+import { TYPES_DE_PLANTES, METEO, LIEUX, EXPOSITIONS, CULTURE, CULTURES, TAILLES_POT, MATIERES_POT, APPRENTISSAGE, BESOIN_EN_EAU } from "./plantes.js";
+import { reconnaitre } from "./catalogue.js";
 
 const UN_JOUR = 24 * 60 * 60 * 1000;
 
@@ -52,9 +53,18 @@ export function intervalle(plante, saison, hemisphere = "nord") {
   return Math.max(1, Math.round(intervalleDeBase(plante, saison) * facteurAppris(plante, hemisphere)));
 }
 
-// Nombre de jours (non arrondi) selon le type, la saison et le pot, sans l'apprentissage.
+// Nombre de jours (non arrondi) selon le type, la saison, le besoin en eau de la plante et le pot,
+// sans l'apprentissage.
 function intervalleDeBase(plante, saison) {
-  return typeDe(plante).jours[saison] * facteurCulture(plante);
+  return typeDe(plante).jours[saison] * BESOIN_EN_EAU[besoinDe(plante)].coef * facteurCulture(plante);
+}
+
+// « plus », « normal » ou « moins » : besoin en eau de la plante comparé aux autres plantes de son type.
+// On le trouve grâce au nom (liste de js/catalogue.js). Il ne compte que si la plante a gardé le type
+// proposé par la liste : si on a choisi un autre type à la main, on suit ce type sans changement.
+export function besoinDe(plante) {
+  const connue = reconnaitre(plante.nom);
+  return connue && connue.type === plante.type ? connue.besoin : "normal";
 }
 
 // Combien de fois plus (ou moins) de jours entre deux arrosages, par rapport aux repères du type.
