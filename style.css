@@ -161,6 +161,9 @@ dialog input:not([type="checkbox"]):not([type="radio"]), dialog select {
 
 /* Liste de plantes proposée sous le nom */
 .zone-nom { position: relative; }
+.zone-lens { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.zone-lens .bouton { margin: 0; text-decoration: none; display: inline-block; }
+.zone-lens .aide { width: 100%; margin-top: 2px; }
 .suggestions {
   position: absolute; left: 0; right: 0; top: 100%; z-index: 5;
   box-shadow: 0 6px 16px rgb(0 0 0 / 0.15);

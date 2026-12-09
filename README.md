@@ -5,6 +5,7 @@ Une petite application pour me rappeler d'arroser mes plantes selon la saison et
 ## Ce qu'elle fait
 
 - On ajoute ses plantes (nom, type, date du dernier arrosage).
+- **Identifier une plante avec Google Lens** : dans l'ajout d'une plante, le bouton « 🔍 Identifier avec Google Lens » ouvre Lens (l'appli Google sur Android). On copie le nom trouvé et on touche « 📋 Coller » : l'appli retrouve la plante dans sa liste (noms français, noms latins courants comme *Epipremnum* → Pothos, petites fautes). Autre façon : dans Lens, sélectionner le nom, « Partager » → « Arrosage » ; l'ajout s'ouvre avec la plante déjà choisie (il faut que l'appli soit installée sur l'écran d'accueil ; sûr avec Chrome, moins avec d'autres navigateurs). La photo reste chez Google et ne passe jamais par l'appli. Les noms latins reconnus sont dans `NOMS_LATINS` (fichier `js/catalogue.js`).
 - Chaque type de plante a une fréquence d'arrosage différente au printemps, en été, en automne et en hiver.
   On peut aussi choisir soi-même « tous les X jours ».
 - L'écran d'accueil montre ce qu'il faut arroser aujourd'hui (et ce qui est en retard), puis les prochains arrosages.
