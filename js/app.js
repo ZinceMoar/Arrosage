@@ -7,7 +7,7 @@ import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTe
 import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
 import { creerFichierAgenda } from "./agenda.js";
 import { creerExport, lireFichier, FichierInvalide } from "./sauvegarde.js";
-import { activerBoutonRetour } from "./retour.js";
+import { activerBoutonRetour, ajouterEtape } from "./retour.js";
 
 activerBoutonRetour();
 
@@ -379,8 +379,23 @@ function ouvrirMenu(plante) {
   fenetreMenu.showModal();
 }
 
-$("bouton-menu-modifier").addEventListener("click", () => { fenetreMenu.close(); ouvrirFormulaire(planteDuMenu); });
-$("bouton-menu-historique").addEventListener("click", () => { fenetreMenu.close(); ouvrirHistorique(planteDuMenu); });
+// Fenêtre ouverte depuis le menu : le bouton retour du téléphone ramène au menu de la plante.
+function retourAuMenu(fenetreOuverte, plante) {
+  ajouterEtape(fenetreOuverte, () => { fenetreOuverte.close(); ouvrirMenu(plante); });
+}
+
+$("bouton-menu-modifier").addEventListener("click", () => {
+  const plante = planteDuMenu;
+  fenetreMenu.close();
+  ouvrirFormulaire(plante);
+  retourAuMenu(fenetre, plante);
+});
+$("bouton-menu-historique").addEventListener("click", () => {
+  const plante = planteDuMenu;
+  fenetreMenu.close();
+  ouvrirHistorique(plante);
+  retourAuMenu($("fenetre-historique"), plante);
+});
 $("bouton-menu-probleme").addEventListener("click", () => {
   fenetreMenu.close();
   // Alerte en cours : on montre directement sa fiche (avec « C'est réglé ») ; sinon la liste des problèmes.
@@ -532,6 +547,7 @@ $("bouton-oublier").addEventListener("click", () => {
 const fenetreProbleme = $("fenetre-probleme");
 let planteDuProbleme = null;
 let problemeAffiche = null;
+let retirerEtapeFiche = null; // retour depuis la fiche = revenir à la liste
 
 const joursTexte = (n) => (n === 1 ? "tous les jours" : `tous les ${n} jours`);
 
@@ -567,12 +583,22 @@ function ouvrirProblemes(plante, idFiche = null) {
     li.append(b);
     return li;
   }));
-  if (idFiche) afficherFiche(idFiche);
+  const dejaOuverte = fenetreProbleme.open;
+  if (!dejaOuverte) fenetreProbleme.showModal();
+  if (!dejaOuverte) {
+    // Bouton retour du téléphone sur la première étape : on revient au menu de la plante.
+    ajouterEtape(fenetreProbleme, () => {
+      fenetreProbleme.close();
+      ouvrirMenu(plante);
+    });
+  }
+  if (idFiche) afficherFiche(idFiche, false);
   else afficherListe();
-  if (!fenetreProbleme.open) fenetreProbleme.showModal();
 }
 
 function afficherListe() {
+  retirerEtapeFiche?.();
+  retirerEtapeFiche = null;
   problemeAffiche = null;
   $("etape-liste").hidden = false;
   $("etape-fiche").hidden = true;
@@ -586,10 +612,12 @@ function lienExterne(texte, href) {
   return Object.assign(document.createElement("a"), { textContent: texte, href, target: "_blank", rel: "noopener noreferrer" });
 }
 
-function afficherFiche(id) {
+// depuisListe : la fiche a été choisie dans la liste, le bouton retour y ramène.
+function afficherFiche(id, depuisListe = true) {
   const p = problemeDe(id);
   const plante = planteDuProbleme;
   if (!p || !plante) return;
+  if (depuisListe && !retirerEtapeFiche) retirerEtapeFiche = ajouterEtape(fenetreProbleme, afficherListe);
   problemeAffiche = p;
   const enCours = alerteDe(plante)?.probleme.id === p.id;
   $("etape-liste").hidden = true;
@@ -634,6 +662,8 @@ function afficherFiche(id) {
 }
 
 $("bouton-fiche-retour").addEventListener("click", afficherListe);
+// Fenêtre fermée : ses étapes sont oubliées (voir js/retour.js).
+fenetreProbleme.addEventListener("close", () => { retirerEtapeFiche = null; });
 
 $("bouton-fiche-choisir").addEventListener("click", () => {
   const plante = planteDuProbleme;
@@ -854,7 +884,11 @@ $("bouton-coller").addEventListener("click", async () => {
 // ---------- Nouvelle plante en 2 étapes : 1) le nom, 2) le reste ----------
 // Pour modifier une plante, tout est affiché d'un coup.
 
+let retirerEtapeNom = null; // bouton retour à l'étape 2 = revenir à l'étape 1
+
 function etapeNom() {
+  retirerEtapeNom?.();
+  retirerEtapeNom = null;
   $("etape-nom").hidden = false;
   $("etape-details").hidden = true;
   formulaire.nom.focus();
@@ -870,12 +904,15 @@ function etapeDetails() {
     const t = TYPES_DE_PLANTES.find((x) => x.id === connue?.type);
     $("texte-nom-choisi").textContent = `${t ? t.emoji + " " : ""}${formulaire.nom.value}`;
     $("etape-nom").hidden = true;
+    if (!retirerEtapeNom) retirerEtapeNom = ajouterEtape(fenetre, etapeNom);
   }
   $("etape-details").hidden = false;
   fenetre.scrollTop = 0;
 }
 
 $("bouton-suivant").addEventListener("click", etapeDetails);
+// Fenêtre fermée : ses étapes sont oubliées (voir js/retour.js).
+fenetre.addEventListener("close", () => { retirerEtapeNom = null; });
 $("bouton-changer-nom").addEventListener("click", () => { direLens(""); etapeNom(); });
 $("bouton-annuler-nom").addEventListener("click", () => fenetre.close());
 
