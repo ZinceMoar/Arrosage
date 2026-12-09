@@ -75,20 +75,29 @@
     <form id="formulaire-plante" method="dialog">
       <h2 id="titre-formulaire">Nouvelle plante</h2>
 
+      <p id="info-lens" class="conseil" role="status" hidden></p>
+
+      <div id="etape-nom">
       <div class="zone-nom">
       <label>Nom de la plante
-        <input name="nom" required maxlength="60" placeholder="Tapez ou choisissez : monstera, basilic…" autocomplete="off" role="combobox" aria-controls="suggestions" aria-expanded="false">
+        <input name="nom" required maxlength="60" placeholder="Tapez : monstera, basilic…" autocomplete="off" role="combobox" aria-controls="suggestions" aria-expanded="false">
       </label>
       <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
       </div>
       <div id="zone-lens" class="zone-lens">
-        <a id="bouton-lens" class="bouton" href="https://lens.google.com/" target="_blank" rel="noopener noreferrer">🔍 Identifier avec Google Lens</a>
+        <p class="aide">Nom inconnu ? Photographiez-la avec Lens, copiez le nom trouvé, puis touchez « Coller ».</p>
+        <a id="bouton-lens" class="bouton" href="https://lens.google.com/" target="_blank" rel="noopener noreferrer">🔍 Google Lens</a>
         <button type="button" id="bouton-coller" class="bouton">📋 Coller</button>
-        <p id="info-lens" class="conseil" role="status" hidden></p>
-        <p class="aide">Nom inconnu ? Photographiez la plante avec Lens, copiez le nom trouvé et touchez « Coller ». Ou dans Lens : « Partager » → « Arrosage ». La photo ne passe pas par cette appli.</p>
       </div>
-      <p class="aide">Choisissez dans la liste : le type est rempli tout seul. Vous pouvez ensuite ajouter un mot (ex. « Monstera du salon ») ou taper un autre nom.</p>
+      <div id="actions-nom" class="actions">
+        <span class="espace"></span>
+        <button type="button" id="bouton-annuler-nom" class="bouton">Annuler</button>
+        <button type="button" id="bouton-suivant" class="bouton principal">Suivant →</button>
+      </div>
+      </div>
 
+      <div id="etape-details">
+      <p id="nom-choisi" class="nom-choisi"><strong id="texte-nom-choisi"></strong> <button type="button" id="bouton-changer-nom" class="lien-simple">Changer le nom</button></p>
       <p id="type-auto" class="type-auto" hidden><span id="texte-type-auto"></span> <button type="button" id="bouton-changer-type" class="lien-simple">Changer</button></p>
       <label id="zone-type">Type de plante
         <select name="type" id="choix-type"></select>
@@ -149,6 +158,7 @@
         <span class="espace"></span>
         <button type="button" id="bouton-annuler" class="bouton">Annuler</button>
         <button type="submit" class="bouton principal">Enregistrer</button>
+      </div>
       </div>
     </form>
   </dialog>
