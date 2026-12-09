@@ -69,6 +69,15 @@ export const EXPOSITIONS = {
   ombre:      "ombre",
 };
 
+// Besoin en eau propre à une plante de la liste (js/catalogue.js), comparé aux autres plantes de son type.
+// Le nombre de jours entre deux arrosages est multiplié par ces valeurs, avant le pot, la météo et les reports.
+// Exemple : plante tropicale tous les 10 jours → « plus souvent » tous les 8 jours, « moins souvent » tous les 12 ou 13 jours.
+export const BESOIN_EN_EAU = {
+  plus:   { coef: 0.8,  texte: "arrosée un peu plus souvent que les autres plantes de ce type" },
+  normal: { coef: 1,    texte: "" },
+  moins:  { coef: 1.25, texte: "arrosée un peu moins souvent que les autres plantes de ce type" },
+};
+
 // Apprentissage par plante : quand on repousse un arrosage (terre encore humide), l'appli apprend
 // que cette plante peut attendre plus longtemps. Le nombre de jours conseillé est multiplié par
 // un coefficient appris, entre « min » et « max ».

@@ -73,8 +73,77 @@ const PAR_TYPE = {
   ],
 };
 
+// Besoin en eau de certaines plantes, comparé aux autres plantes de LEUR type (voir BESOIN_EN_EAU dans plantes.js) :
+// « plus » = un peu plus souvent (−20 % de jours), « moins » = un peu moins souvent (+25 % de jours).
+// Les plantes absentes de cette liste sont « normales » : elles suivent leur type sans changement.
+//
+// Sources :
+//   - MBG = Plant Finder du jardin botanique du Missouri (missouribotanicalgarden.org/PlantFinder),
+//     rubrique « Water » (dry / medium / wet) et conseils de culture. « MBG ✓ » = fiche relue le 9 déc. 2026.
+//   - Conseil courant = ce que disent la plupart des fiches de jardineries et sites horticoles français,
+//     pour les plantes que le MBG ne décrit pas ou dont la fiche n'a pas pu être relue.
+// Pour changer une plante : modifier "plus" / "moins", ou supprimer sa ligne pour la remettre « normale ».
+const BESOINS = {
+  // Plantes vertes (repère : monstera, pothos, ficus, qui sèchent un peu entre deux arrosages)
+  "Spathiphyllum (fleur de lune)": "plus", // MBG ✓ « Medium », terre régulièrement humide ; fane vite si elle a soif (conseil courant)
+  "Yucca": "moins",                        // conseil courant : supporte la sécheresse, craint l'excès d'eau
+
+  // Plantes tropicales (repère : calathea, fougères, terre toujours un peu humide)
+  "Plante carnivore": "plus",              // MBG ✓ Sarracenia « Wet » : terre détrempée en permanence
+  "Capillaire": "plus",                    // conseil courant : ne supporte pas de sécher, même un peu
+  "Peperomia": "moins",                    // MBG ✓ « Medium », laisser presque sécher en surface, pourrit si trop humide
+  "Broméliacée": "moins",                  // conseil courant : eau dans le cœur de la plante, terre à peine humide
+  "Asparagus (fougère asperge)": "moins",  // conseil courant : racines charnues qui gardent l'eau
+
+  // Cactus (repère : terre sèche longtemps)
+  "Cactus de Noël": "plus",                // MBG ✓ Schlumbergera « Dry to medium », « ne pas laisser la terre sécher complètement »
+
+  // Plantes grasses (repère : aloe vera, echeveria)
+  "Rhipsalis": "plus",                     // conseil courant : cactus des forêts, comme le cactus de Noël
+  "Lithops (plante caillou)": "moins",     // conseil courant : très peu d'eau, presque rien en hiver
+
+  // Plantes très résistantes (repère : sansevieria, ZZ, qui supportent l'oubli)
+  "Cycas": "plus",                         // MBG ✓ « Medium », « humidité régulière, la surface sèche presque entre deux arrosages »
+
+  // Orchidées (repère : phalaenopsis)
+  "Vanda": "plus",                         // conseil courant : racines à l'air, qui sèchent très vite
+
+  // Aromatiques (repère : basilic, persil, qui aiment une terre fraîche)
+  "Menthe": "plus",                        // conseil courant : aime une terre toujours humide
+  "Thym": "moins",                         // conseil courant : plante méditerranéenne, craint l'excès d'eau
+  "Romarin": "moins",                      // MBG ✓ « Dry to medium », résiste bien à la sécheresse
+  "Sauge": "moins",                        // conseil courant : plante méditerranéenne
+  "Origan": "moins",                       // conseil courant : plante méditerranéenne
+  "Sarriette": "moins",                    // conseil courant : plante méditerranéenne
+  "Laurier-sauce": "moins",                // conseil courant : arbuste méditerranéen
+
+  // Fleurs de balcon (repère : géranium, pétunia)
+  "Hortensia": "plus",                     // MBG ✓ « Medium » ; grand besoin d'eau, fane au soleil (conseil courant)
+  "Lavande": "moins",                      // conseil courant : plante méditerranéenne, craint l'excès d'eau
+  "Rose du désert": "moins",               // conseil courant : plante grasse (Adenium), tronc qui garde l'eau
+  "Bougainvillier": "moins",               // conseil courant : fleurit mieux un peu au sec
+  "Gazania": "moins",                      // conseil courant : supporte la sécheresse
+
+  // Bonsaïs (repère : bonsaï ficus, orme)
+  "Bonsaï genévrier": "moins",             // conseil courant : conifère, laisser sécher un peu la surface
+
+  // Potager (repère : tomate, courgette)
+  "Salade": "plus",                        // conseil courant : racines courtes, monte en graines si elle a soif
+  "Radis": "plus",                         // conseil courant : devient creux et piquant s'il manque d'eau
+  "Oignon": "moins",                       // conseil courant : peu d'eau, surtout en fin de culture
+
+  // Arbustes et pleine terre (repère : arbustes de jardin)
+  "Bambou": "plus",                        // MBG ✓ Phyllostachys : sol « moist » ; conseil courant : très gourmand en eau
+  "Myrtillier": "plus",                    // conseil courant : racines courtes, terre toujours fraîche
+  "Olivier": "moins",                      // MBG ✓ « résiste à la sécheresse une fois installé »
+  "Laurier-rose": "moins",                 // conseil courant : arbuste méditerranéen
+  "Mimosa": "moins",                       // conseil courant : supporte la sécheresse
+  "Céanothe": "moins",                     // conseil courant : craint l'humidité, supporte la sécheresse
+  "Éléagnus": "moins",                     // conseil courant : très résistant à la sécheresse
+};
+
 export const CATALOGUE = Object.entries(PAR_TYPE)
-  .flatMap(([type, noms]) => noms.map((nom) => ({ nom, type })))
+  .flatMap(([type, noms]) => noms.map((nom) => ({ nom, type, besoin: BESOINS[nom] ?? "normal" })))
   .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
 
 // Met en minuscules et enlève les accents, pour que « begonia » trouve « Bégonia ».
@@ -161,7 +230,15 @@ export function chercher(texte) {
 
 // Retrouve la plante de la liste qui correspond au nom donné,
 // même si on a ajouté quelque chose après (« Monstera du salon » → Monstera).
+// Le résultat est gardé en mémoire : cette fonction sert aussi à chaque calcul de date.
+const dejaReconnues = new Map();
 export function reconnaitre(nom) {
+  if (typeof nom !== "string") return null;
+  if (!dejaReconnues.has(nom)) dejaReconnues.set(nom, chercherNomConnu(nom));
+  return dejaReconnues.get(nom);
+}
+
+function chercherNomConnu(nom) {
   const t = simplifier(nom);
   if (!t) return null;
   let meilleure = null;
@@ -174,5 +251,5 @@ export function reconnaitre(nom) {
       }
     }
   }
-  return meilleure && { nom: meilleure.nom, type: meilleure.type };
+  return meilleure && { nom: meilleure.nom, type: meilleure.type, besoin: meilleure.besoin };
 }
