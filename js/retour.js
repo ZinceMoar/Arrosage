@@ -1,38 +1,49 @@
 // Bouton « retour » du téléphone : il ferme la fenêtre ouverte (ajout d'une plante, menu,
 // historique, report, confirmations…) ou replie les réglages, au lieu de quitter l'appli.
 //
-// Principe : tant qu'une fenêtre est ouverte, on ajoute une fausse page dans l'historique
-// du navigateur. Le bouton retour enlève cette fausse page (événement « popstate ») :
-// on en profite pour fermer la fenêtre du dessus. Si la fenêtre est fermée autrement
-// (Annuler, Enregistrer…), on retire nous-mêmes la fausse page.
+// Principe : à chaque fenêtre (ou étape) ouverte, on ajoute une fausse page dans l'historique
+// du navigateur, au moment même où on touche l'écran. Le bouton retour enlève la dernière
+// fausse page (événement « popstate ») : on ferme alors la fenêtre du dessus (ou on revient à
+// l'étape précédente). Si une fenêtre est fermée autrement (Annuler, Enregistrer…), on retire
+// nous-mêmes ses fausses pages.
+//
+// Important : Chrome (et Opera) sautent les pages ajoutées sans que l'utilisateur touche l'écran.
+// On n'ajoute donc jamais de fausse page en réponse au bouton retour : sinon le retour suivant
+// la sauterait et quitterait l'appli. Une fenêtre rouverte par le bouton retour (ex. retour au
+// menu de la plante) reprend la fausse page de la fenêtre qui se ferme au même moment.
 //
 // Toucher à côté d'une fenêtre (sur la zone grisée) la ferme aussi, comme le bouton retour.
 //
-// Une fenêtre peut avoir des « étapes » (ex. « Ma plante va mal » : menu → liste → fiche) :
+// Une fenêtre peut avoir des « étapes » (ex. « Ma plante va mal » : liste → fiche) :
 // avec ajouterEtape(), le bouton retour revient à l'étape précédente au lieu de fermer la fenêtre.
 
 const ouvertes = []; // fenêtres ouvertes (et étapes), la dernière est celle du dessus
-let pageAjoutee = false; // notre fausse page est-elle dans l'historique ?
-let retourEnCours = false; // on a demandé history.back() et on attend sa fin
+let pages = 0; // nombre de fausses pages à nous dans l'historique
+let retoursAttendus = 0; // retours en arrière demandés par nous (pas par le bouton)
+let pendantRetour = false; // on traite un appui sur le bouton retour
 
 const estOuverte = (el) => (el.revenir ? true : el instanceof HTMLDialogElement ? el.open : el.open === true);
 
 function ajouterPage() {
-  if (pageAjoutee || retourEnCours || !ouvertes.length) return;
   history.pushState({ fenetreArrosage: true }, "");
-  pageAjoutee = true;
+  pages++;
 }
 
-function retirerPage() {
-  if (!pageAjoutee || ouvertes.length) return;
-  pageAjoutee = false;
-  retourEnCours = true;
-  history.back();
+// Une fausse page par fenêtre ou étape ouverte : on retire celles en trop.
+// On attend un instant avant d'appeler cette fonction : une fenêtre se ferme souvent juste
+// avant qu'une autre s'ouvre (menu → formulaire) ; la page de la première sert alors à la suivante.
+function ajusterPages() {
+  const enTrop = pages - ouvertes.length;
+  if (enTrop <= 0) return;
+  pages -= enTrop;
+  retoursAttendus++;
+  history.go(-enTrop);
 }
 
 function ouverture(el) {
-  if (!ouvertes.includes(el)) ouvertes.push(el);
-  ajouterPage();
+  if (ouvertes.includes(el)) return;
+  ouvertes.push(el);
+  if (!pendantRetour) ajouterPage();
 }
 
 function fermeture(el) {
@@ -40,21 +51,23 @@ function fermeture(el) {
   if (i >= 0) ouvertes.splice(i, 1);
   // Les étapes d'une fenêtre fermée n'ont plus de sens.
   for (let j = ouvertes.length - 1; j >= 0; j--) if (ouvertes[j].fenetre === el) ouvertes.splice(j, 1);
-  // On attend un instant : une fenêtre se ferme souvent juste avant qu'une autre s'ouvre
-  // (menu → formulaire) ; dans ce cas la fausse page sert à la suivante.
-  setTimeout(retirerPage, 0);
+  setTimeout(ajusterPages, 0);
 }
 
 // Ajoute une étape à la fenêtre « fenetre » : le prochain appui sur retour appellera revenir()
-// (au lieu de fermer la fenêtre). Renvoie une fonction qui retire l'étape (si on revient en arrière
-// autrement, par exemple avec un bouton « ← Retour »).
+// (au lieu de fermer la fenêtre). À appeler pendant un appui de l'utilisateur.
+// Renvoie une fonction qui retire l'étape (si on revient en arrière autrement, par exemple
+// avec un bouton « ← Retour »).
 export function ajouterEtape(fenetre, revenir) {
   const etape = { fenetre, revenir };
   ouvertes.push(etape);
   ajouterPage();
   return () => {
     const i = ouvertes.indexOf(etape);
-    if (i >= 0) ouvertes.splice(i, 1);
+    if (i >= 0) {
+      ouvertes.splice(i, 1);
+      setTimeout(ajusterPages, 0);
+    }
   };
 }
 
@@ -99,20 +112,23 @@ export function activerBoutonRetour() {
   }, true);
 
   window.addEventListener("popstate", () => {
-    if (retourEnCours) {
-      // C'est notre propre history.back() : rien à fermer.
-      retourEnCours = false;
-      ajouterPage(); // une fenêtre a pu s'ouvrir entre-temps
+    if (retoursAttendus > 0) {
+      // C'est notre propre retour en arrière : rien à fermer.
+      retoursAttendus--;
       return;
     }
-    if (!pageAjoutee) return;
-    pageAjoutee = false; // le bouton retour vient d'enlever notre fausse page
+    if (pages <= 0) return;
+    pages--; // le bouton retour vient d'enlever une de nos fausses pages
     const dessus = ouvertes.pop();
-    if (dessus?.revenir) dessus.revenir();
-    else if (dessus && estOuverte(dessus)) {
-      if (dessus instanceof HTMLDialogElement) dessus.close();
-      else dessus.open = false;
+    pendantRetour = true;
+    try {
+      if (dessus?.revenir) dessus.revenir();
+      else if (dessus && estOuverte(dessus)) {
+        if (dessus instanceof HTMLDialogElement) dessus.close();
+        else dessus.open = false;
+      }
+    } finally {
+      pendantRetour = false;
     }
-    ajouterPage(); // s'il reste une fenêtre ouverte dessous
   });
 }

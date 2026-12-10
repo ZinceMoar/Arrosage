@@ -399,8 +399,10 @@ $("bouton-menu-historique").addEventListener("click", () => {
 $("bouton-menu-probleme").addEventListener("click", () => {
   fenetreMenu.close();
   // Alerte en cours : on montre directement sa fiche (avec « C'est réglé ») ; sinon la liste des problèmes.
-  const alerte = alerteDe(planteDuMenu);
-  ouvrirProblemes(planteDuMenu, alerte?.probleme.id);
+  const plante = planteDuMenu;
+  const alerte = alerteDe(plante);
+  ouvrirProblemes(plante, alerte?.probleme.id);
+  retourAuMenu(fenetreProbleme, plante);
 });
 
 function texteIlYA(jours) {
@@ -588,13 +590,6 @@ function ouvrirProblemes(plante, idFiche = null) {
   }));
   const dejaOuverte = fenetreProbleme.open;
   if (!dejaOuverte) fenetreProbleme.showModal();
-  if (!dejaOuverte) {
-    // Bouton retour du téléphone sur la première étape : on revient au menu de la plante.
-    ajouterEtape(fenetreProbleme, () => {
-      fenetreProbleme.close();
-      ouvrirMenu(plante);
-    });
-  }
   if (idFiche) afficherFiche(idFiche, false);
   else afficherListe();
 }
