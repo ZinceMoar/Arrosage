@@ -29,6 +29,11 @@
       <p id="rien-aujourdhui" class="vide" hidden>Rien à arroser aujourd'hui 🎉</p>
     </section>
 
+    <section id="zone-soins" hidden>
+      <h2>Autres soins</h2>
+      <ul id="liste-soins" class="liste"></ul>
+    </section>
+
     <section>
       <h2>Prochainement</h2>
       <ul id="liste-plus-tard" class="liste"></ul>
@@ -46,8 +51,12 @@
       <p id="etat-notifications" class="aide"></p>
 
       <h3>Rappels dans mon agenda</h3>
-      <p class="aide">Télécharge un fichier à ouvrir sur le téléphone : il ajoute à votre agenda un rappel à 9 h chaque jour d'arrosage, pour les 3 prochains mois. À refaire si vous ajoutez des plantes.</p>
+      <p class="aide">Télécharge un fichier à ouvrir sur le téléphone : il ajoute à votre agenda un rappel à 9 h chaque jour d'arrosage (et d'engrais ou de rempotage), pour les 3 prochains mois. À refaire si vous ajoutez des plantes.</p>
       <button id="bouton-agenda" class="bouton">📅 Ajouter les rappels à mon agenda</button>
+
+      <h3>Engrais et rempotage</h3>
+      <label class="choix"><input type="checkbox" id="case-soins"> Me rappeler aussi l'engrais et le rempotage</label>
+      <p class="aide">L'engrais surtout au printemps et en été (pause en hiver), le rempotage au printemps tous les 2 ou 3 ans.</p>
 
       <h3>Météo</h3>
       <p class="aide">Indiquez votre ville pour adapter les rappels à la météo : s'il a bien plu, les plantes dehors et non abritées attendent un peu ; s'il fait très chaud, l'arrosage est avancé d'un jour (plus tôt encore pour les plantes en plein soleil). Seul le nom de la ville est envoyé au service météo gratuit <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> : pas votre position, ni vos plantes. Sans internet, les rappels suivent simplement le calendrier habituel.</p>
@@ -168,6 +177,7 @@
       <h2 id="titre-menu"></h2>
       <button type="button" id="bouton-menu-modifier" class="bouton large">✏️ Modifier la plante</button>
       <button type="button" id="bouton-menu-historique" class="bouton large">📜 Voir l'historique des arrosages</button>
+      <button type="button" id="bouton-menu-soins" class="bouton large">🧪 Engrais et rempotage</button>
       <button type="button" id="bouton-menu-probleme" class="bouton large">🩺 Ma plante va mal</button>
       <button class="bouton large">Annuler</button>
     </form>
@@ -235,6 +245,17 @@
         <button class="bouton">Fermer</button>
         <button type="button" id="bouton-fiche-regle" class="bouton principal" hidden>✅ C'est réglé</button>
         <button type="button" id="bouton-fiche-choisir" class="bouton principal" hidden>C'est ce problème</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="fenetre-soins">
+    <form method="dialog">
+      <h2 id="titre-soins"></h2>
+      <div id="blocs-soins"></div>
+      <div class="actions">
+        <span class="espace"></span>
+        <button class="bouton principal">Fermer</button>
       </div>
     </form>
   </dialog>

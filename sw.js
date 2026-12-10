@@ -2,7 +2,7 @@
 // 1) Il garde une copie de l'appli pour qu'elle s'ouvre même sans internet.
 // 2) Quand le téléphone le réveille (Chrome sur Android, appli installée), il affiche un rappel.
 
-const VERSION = "arrosage-v31";
+const VERSION = "arrosage-v32";
 const FICHIERS = [
   "./",
   "index.html",
@@ -17,6 +17,7 @@ const FICHIERS = [
   "js/meteo.js",
   "js/retour.js",
   "js/problemes.js",
+  "js/soins.js",
   // Images de « Ma plante va mal » (copiés pour s'afficher sans internet)
   "images/problemes/trop-eau.jpg",
   "images/problemes/manque-eau.jpg",
@@ -87,12 +88,18 @@ async function rappel() {
   // Plantes prévues aujourd'hui ou les jours précédents (au cas où le rappel aurait été manqué).
   const noms = new Set();
   for (const [date, liste] of Object.entries(jours)) if (date <= jour) liste.forEach((n) => noms.add(n));
-  if (!noms.size) return;
+  // Engrais et rempotage prévus aujourd'hui ou avant (« Monstera : engrais »).
+  const soins = new Set();
+  const reponseSoins = await cache.match("soins.json");
+  if (reponseSoins) {
+    for (const [date, liste] of Object.entries(await reponseSoins.json())) if (date <= jour) liste.forEach((n) => soins.add(n));
+  }
+  if (!noms.size && !soins.size) return;
   const deja = await cache.match("derniere-notif");
   if (deja && (await deja.text()) === jour) return;
   await cache.put("derniere-notif", new Response(jour));
-  await self.registration.showNotification("Vos plantes ont soif 💧", {
-    body: [...noms].join(", "),
+  await self.registration.showNotification(noms.size ? "Vos plantes ont soif 💧" : "Vos plantes ont besoin de vous 🌱", {
+    body: [[...noms].join(", "), ...soins].filter(Boolean).join("\n"),
     icon: "icones/icone-192.png",
     badge: "icones/icone-192.png",
     tag: "arrosage",

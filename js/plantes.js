@@ -6,20 +6,24 @@
 // Pour ajouter un type : copier une ligne et changer les valeurs.
 // « dehors: true » = la plante est proposée « dehors » par défaut (on peut changer pour chaque plante).
 // « pleineTerre: true » = les jours indiqués sont pour la pleine terre (et non pour un pot).
+// « engrais » = nombre de jours entre deux apports d'engrais, par saison. Saison absente = pause
+//   (pas d'engrais en hiver : la plante pousse peu). 365 = une fois par an.
+// « rempotage » = tous les combien d'années rempoter (au printemps), seulement pour une plante en pot.
+//   Absent = pas de rappel (plantes qu'on garde une seule saison : fleurs de balcon, potager, aromatiques).
 
 export const TYPES_DE_PLANTES = [
-  { id: "verte",      nom: "Plante verte d'intérieur (monstera, pothos, ficus…)", emoji: "🪴", jours: { printemps: 7,  ete: 5,  automne: 10, hiver: 14 } },
-  { id: "tropicale",  nom: "Plante tropicale (calathea, fougère…)",               emoji: "🌿", jours: { printemps: 4,  ete: 3,  automne: 5,  hiver: 7 } },
-  { id: "cactus",     nom: "Cactus",                                               emoji: "🌵", jours: { printemps: 14, ete: 10, automne: 21, hiver: 35 } },
-  { id: "succulente", nom: "Plante grasse / succulente (aloe vera, echeveria…)",   emoji: "🪷", jours: { printemps: 10, ete: 7,  automne: 14, hiver: 21 } },
-  { id: "resistante", nom: "Plante très résistante (sansevieria, plante ZZ…)",     emoji: "💪", jours: { printemps: 14, ete: 10, automne: 21, hiver: 30 } },
-  { id: "orchidee",   nom: "Orchidée",                                             emoji: "🌸", jours: { printemps: 7,  ete: 6,  automne: 10, hiver: 14 } },
-  { id: "aromatique", nom: "Aromatique (basilic, persil, menthe…)",                emoji: "🌱", jours: { printemps: 3,  ete: 1,  automne: 4,  hiver: 7 } },
-  { id: "fleurie",    nom: "Fleurs de balcon (géranium, pétunia…)",                emoji: "🌺", jours: { printemps: 3,  ete: 1,  automne: 4,  hiver: 14 }, dehors: true },
-  { id: "agrume",     nom: "Agrume (citronnier, oranger…)",                        emoji: "🍋", jours: { printemps: 5,  ete: 3,  automne: 7,  hiver: 14 } },
-  { id: "bonsai",     nom: "Bonsaï",                                               emoji: "🎍", jours: { printemps: 3,  ete: 2,  automne: 4,  hiver: 7 } },
-  { id: "potager",    nom: "Légume du potager (tomate, courgette…)",               emoji: "🍅", jours: { printemps: 3,  ete: 2,  automne: 5,  hiver: 14 }, dehors: true },
-  { id: "exterieur",  nom: "Arbuste ou plante",                                    emoji: "🌳", jours: { printemps: 10, ete: 5,  automne: 14, hiver: 30 }, dehors: true, pleineTerre: true },
+  { id: "verte",      nom: "Plante verte d'intérieur (monstera, pothos, ficus…)", emoji: "🪴", jours: { printemps: 7,  ete: 5,  automne: 10, hiver: 14 }, engrais: { printemps: 21, ete: 14 }, rempotage: 2 },
+  { id: "tropicale",  nom: "Plante tropicale (calathea, fougère…)",               emoji: "🌿", jours: { printemps: 4,  ete: 3,  automne: 5,  hiver: 7 }, engrais: { printemps: 30, ete: 21 }, rempotage: 2 },
+  { id: "cactus",     nom: "Cactus",                                               emoji: "🌵", jours: { printemps: 14, ete: 10, automne: 21, hiver: 35 }, engrais: { printemps: 30, ete: 30 }, rempotage: 3 },
+  { id: "succulente", nom: "Plante grasse / succulente (aloe vera, echeveria…)",   emoji: "🪷", jours: { printemps: 10, ete: 7,  automne: 14, hiver: 21 }, engrais: { printemps: 30, ete: 30 }, rempotage: 3 },
+  { id: "resistante", nom: "Plante très résistante (sansevieria, plante ZZ…)",     emoji: "💪", jours: { printemps: 14, ete: 10, automne: 21, hiver: 30 }, engrais: { printemps: 60, ete: 30 }, rempotage: 3 },
+  { id: "orchidee",   nom: "Orchidée",                                             emoji: "🌸", jours: { printemps: 7,  ete: 6,  automne: 10, hiver: 14 }, engrais: { printemps: 21, ete: 21, automne: 30 }, rempotage: 2 },
+  { id: "aromatique", nom: "Aromatique (basilic, persil, menthe…)",                emoji: "🌱", jours: { printemps: 3,  ete: 1,  automne: 4,  hiver: 7 }, engrais: { printemps: 30, ete: 21 } },
+  { id: "fleurie",    nom: "Fleurs de balcon (géranium, pétunia…)",                emoji: "🌺", jours: { printemps: 3,  ete: 1,  automne: 4,  hiver: 14 }, dehors: true, engrais: { printemps: 14, ete: 7 } },
+  { id: "agrume",     nom: "Agrume (citronnier, oranger…)",                        emoji: "🍋", jours: { printemps: 5,  ete: 3,  automne: 7,  hiver: 14 }, engrais: { printemps: 14, ete: 14, automne: 30 }, rempotage: 3 },
+  { id: "bonsai",     nom: "Bonsaï",                                               emoji: "🎍", jours: { printemps: 3,  ete: 2,  automne: 4,  hiver: 7 }, engrais: { printemps: 14, ete: 30, automne: 21 }, rempotage: 2 },
+  { id: "potager",    nom: "Légume du potager (tomate, courgette…)",               emoji: "🍅", jours: { printemps: 3,  ete: 2,  automne: 5,  hiver: 14 }, dehors: true, engrais: { printemps: 21, ete: 14 } },
+  { id: "exterieur",  nom: "Arbuste ou plante",                                    emoji: "🌳", jours: { printemps: 10, ete: 5,  automne: 14, hiver: 30 }, dehors: true, pleineTerre: true, engrais: { printemps: 365 }, rempotage: 3 },
 ];
 
 export const SAISONS = {
@@ -85,4 +89,24 @@ export const APPRENTISSAGE = {
   poids: 0.5, // à chaque arrosage repoussé, on fait la moitié du chemin vers ce qui a été observé
   min: 1,     // jamais plus souvent que conseillé (trop d'eau est le premier danger pour une plante)
   max: 2,     // au plus deux fois plus de jours entre deux arrosages
+};
+
+// Autres soins que l'arrosage : engrais et rempotage (rythmes par type dans TYPES_DE_PLANTES).
+export const SOINS = {
+  engrais: {
+    nom: "Engrais",
+    emoji: "🧪",
+    aFaire: "Engrais à donner",
+    conseil: "Sur une terre déjà humide, à la dose écrite sur le flacon (pas plus). Pas sur une plante malade.",
+  },
+  rempotage: {
+    nom: "Rempotage",
+    emoji: "🪴",
+    aFaire: "À rempoter",
+    conseil: "Au printemps : un pot 2 à 4 cm plus large, avec un trou au fond, et du terreau neuf.",
+  },
+};
+export const SOINS_REGLAGES = {
+  pauseApresRempotage: 30, // jours sans engrais après un rempotage (le terreau neuf nourrit déjà la plante)
+  plusTard: 7,             // bouton ⏳ : le rappel revient dans 7 jours
 };

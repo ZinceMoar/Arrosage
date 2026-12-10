@@ -1,6 +1,6 @@
 // Fonctionnement de l'écran : affichage des plantes, formulaire, réglages.
 
-import { TYPES_DE_PLANTES, SAISONS, BESOIN_EN_EAU } from "./plantes.js";
+import { TYPES_DE_PLANTES, SAISONS, BESOIN_EN_EAU, SOINS } from "./plantes.js";
 import { chercher, reconnaitre, trouverDansTexte } from "./catalogue.js";
 import { PROBLEMES, SOURCES, problemeDe } from "./problemes.js";
 import { versTexte, saisonDe, typeDe, intervalle, planning, previsions, depuisTexte, lieuDe, expositionDe, cultureDe, ajouterJours, ecartEnJours, historiqueDe, apresArrosage, sansDate, avecDateChangee, dateRepoussee, reportDe, facteurAppris, alerteDe, rythmeRecent, intervalleSansAlerte } from "./calcul.js";
@@ -8,6 +8,7 @@ import { chercherVille, chargerMeteo, villeValide } from "./meteo.js";
 import { creerFichierAgenda } from "./agenda.js";
 import { creerExport, lireFichier, FichierInvalide } from "./sauvegarde.js";
 import { activerBoutonRetour, ajouterEtape } from "./retour.js";
+import { LISTE_SOINS, soinsAFaire, prochainSoin, soinPrevu, etatSoin, apresSoin, soinRepousse, previsionsSoins, rythmeEngrais, anneesRempotage, texteRythme } from "./soins.js";
 
 activerBoutonRetour();
 
@@ -296,6 +297,11 @@ function afficher() {
   $("liste-aujourdhui").replaceChildren(...aFaire.map((e) => carte(e, saison)));
   $("liste-plus-tard").replaceChildren(...plusTard.map((e) => carte(e, saison)));
   $("rien-aujourdhui").hidden = aFaire.length > 0 || donnees.plantes.length === 0;
+
+  const soins = rappelsSoins() ? soinsAFaire(donnees.plantes, jour, donnees.hemisphere) : [];
+  $("liste-soins").replaceChildren(...soins.map(carteSoin));
+  $("zone-soins").hidden = soins.length === 0;
+  $("case-soins").checked = rappelsSoins();
   $("aucune-plante").hidden = donnees.plantes.length > 0;
 
   document.querySelectorAll('input[name="hemisphere"]').forEach((r) => (r.checked = r.value === donnees.hemisphere));
@@ -320,6 +326,180 @@ function message(texte, annuler) {
   clearTimeout(dernierMessage);
   dernierMessage = setTimeout(() => (zone.hidden = true), 6000);
 }
+
+// ---------- Autres soins : engrais et rempotage ----------
+
+const rappelsSoins = () => donnees.rappelsSoins !== false;
+
+function texteSoinEcheance(jours) {
+  if (jours < -1) return `depuis ${-jours} jours`;
+  if (jours === -1) return "depuis hier";
+  return "aujourd'hui";
+}
+
+// Carte d'un soin à faire sur l'accueil : « Fait » l'enregistre, ⏳ le rappelle dans une semaine.
+function carteSoin({ plante, soin, joursRestants }) {
+  const li = document.createElement("li");
+  li.className = "carte soin";
+  const emoji = document.createElement("span");
+  emoji.className = "emoji";
+  emoji.textContent = SOINS[soin].emoji;
+
+  const nom = document.createElement("button");
+  nom.className = "nom-carte";
+  const nomTexte = document.createElement("strong");
+  nomTexte.textContent = plante.nom;
+  nom.append(nomTexte);
+  const infos = document.createElement("button");
+  infos.className = "infos";
+  const detail = document.createElement("small");
+  detail.textContent = `${SOINS[soin].aFaire} ${texteSoinEcheance(joursRestants)}`;
+  infos.append(detail);
+  for (const b of [nom, infos]) {
+    b.title = "Voir les conseils";
+    b.addEventListener("click", () => ouvrirSoins(plante));
+  }
+
+  const fait = document.createElement("button");
+  fait.className = "bouton arroser";
+  fait.textContent = "✓ Fait";
+  fait.addEventListener("click", () => marquerSoin(plante, soin));
+  const plusTard = document.createElement("button");
+  plusTard.className = "bouton plus-tard";
+  plusTard.textContent = "⏳";
+  plusTard.title = "Me le rappeler dans une semaine";
+  plusTard.setAttribute("aria-label", `${SOINS[soin].nom} de ${plante.nom} : me le rappeler dans une semaine`);
+  plusTard.addEventListener("click", () => repousserSoin(plante, soin));
+  const boutons = document.createElement("div");
+  boutons.className = "boutons-carte";
+  boutons.append(fait, plusTard);
+
+  li.append(emoji, nom, infos, boutons);
+  return li;
+}
+
+function marquerSoin(plante, soin, date = aujourdhui()) {
+  const avant = { [soin]: plante[soin] ?? null };
+  Object.assign(plante, apresSoin(plante, soin, date));
+  enregistrer();
+  const prochain = prochainSoin(plante, soin, aujourdhui(), donnees.hemisphere);
+  const suite = prochain ? ` Prochain : ${texteDateCourte(prochain)}.` : "";
+  message(`${plante.nom} : ${SOINS[soin].nom.toLowerCase()} noté ✓${suite}`, () => { Object.assign(plante, avant); enregistrer(); if ($("fenetre-soins").open) ouvrirSoins(plante); });
+  if ($("fenetre-soins").open) ouvrirSoins(plante);
+}
+
+function repousserSoin(plante, soin) {
+  const avant = { [soin]: plante[soin] ?? null };
+  Object.assign(plante, soinRepousse(plante, soin, aujourdhui()));
+  enregistrer();
+  message(`${plante.nom} : ${SOINS[soin].nom.toLowerCase()} rappelé dans une semaine ⏳`, () => { Object.assign(plante, avant); enregistrer(); });
+}
+
+function texteDateCourte(texte) {
+  const d = depuisTexte(texte);
+  const options = { day: "numeric", month: "long" };
+  if (d.getFullYear() !== new Date().getFullYear()) options.year = "numeric";
+  return d.toLocaleDateString("fr-FR", options);
+}
+
+// Fenêtre « Engrais et rempotage » d'une plante : rythme conseillé, dernière fois, prochaine fois.
+const fenetreSoins = $("fenetre-soins");
+
+function ouvrirSoins(plante) {
+  $("titre-soins").textContent = `${typeDe(plante).emoji} ${plante.nom}`;
+  $("blocs-soins").replaceChildren(...LISTE_SOINS.map((soin) => blocSoin(plante, soin)));
+  if (!fenetreSoins.open) fenetreSoins.showModal();
+}
+
+function texteConseilSoin(plante, soin) {
+  if (soin === "engrais") {
+    const rythme = rythmeEngrais(plante);
+    const en = { printemps: "au printemps", ete: "en été", automne: "en automne", hiver: "en hiver" };
+    const morceaux = Object.keys(en).filter((s) => rythme[s]).map((s) => `${en[s]} ${texteRythme(rythme[s])}`);
+    const pauses = Object.keys(en).filter((s) => !rythme[s]).map((s) => en[s]);
+    let texte = `Conseillé : ${morceaux.join(", ")}.`;
+    if (pauses.length) texte += ` Pause ${pauses.join(" et ")}.`;
+    return texte;
+  }
+  const annees = anneesRempotage(plante);
+  return `Conseillé : au printemps, tous les ${annees} ans.`;
+}
+
+function blocSoin(plante, soin) {
+  const bloc = document.createElement("div");
+  bloc.className = "bloc-soin";
+  const titre = document.createElement("h3");
+  titre.textContent = `${SOINS[soin].emoji} ${SOINS[soin].nom}`;
+  bloc.append(titre);
+
+  if (!soinPrevu(plante, soin)) {
+    const p = document.createElement("p");
+    p.className = "aide";
+    p.textContent = soin === "rempotage"
+      ? (typeDe(plante).rempotage ? "Pas besoin : elle est en pleine terre." : "Pas de rappel pour ce type de plante (on la garde en général une seule saison).")
+      : "Pas de rappel pour ce type de plante.";
+    bloc.append(p);
+    return bloc;
+  }
+
+  const conseil = document.createElement("p");
+  conseil.className = "aide";
+  conseil.textContent = texteConseilSoin(plante, soin);
+  const { dernier } = etatSoin(plante, soin);
+  const derniere = document.createElement("p");
+  derniere.textContent = dernier ? `Dernière fois : ${texteDateCourte(dernier)}` : "Dernière fois : pas encore noté";
+  const prochain = prochainSoin(plante, soin, aujourdhui(), donnees.hemisphere);
+  const suivant = document.createElement("p");
+  const jour = aujourdhui();
+  suivant.append("Prochaine fois : ");
+  const quand = document.createElement("strong");
+  quand.textContent = prochain <= jour ? "maintenant" : texteDateCourte(prochain);
+  suivant.append(quand);
+  const astuce = document.createElement("p");
+  astuce.className = "conseil";
+  astuce.textContent = SOINS[soin].conseil;
+
+  const boutons = document.createElement("div");
+  boutons.className = "boutons-soin";
+  const fait = document.createElement("button");
+  fait.type = "button";
+  fait.className = "bouton principal";
+  fait.textContent = "✓ Fait aujourd'hui";
+  fait.addEventListener("click", () => marquerSoin(plante, soin));
+  const autre = document.createElement("button");
+  autre.type = "button";
+  autre.className = "bouton";
+  autre.textContent = "📅 Une autre date";
+  autre.addEventListener("click", () => {
+    const zone = document.createElement("div");
+    zone.className = "confirmer-date";
+    const champ = document.createElement("input");
+    champ.type = "date";
+    champ.className = "champ-date";
+    champ.max = jour;
+    champ.value = dernier ?? jour;
+    champ.setAttribute("aria-label", `Date du dernier ${SOINS[soin].nom.toLowerCase()}`);
+    const ok = document.createElement("button");
+    ok.type = "button";
+    ok.className = "bouton principal";
+    ok.textContent = "OK";
+    ok.addEventListener("click", () => {
+      if (!champ.value || champ.value > jour) return champ.reportValidity();
+      marquerSoin(plante, soin, champ.value);
+    });
+    zone.append(champ, ok);
+    boutons.replaceWith(zone);
+    champ.focus();
+  });
+  boutons.append(fait, autre);
+  bloc.append(conseil, derniere, suivant, astuce, boutons);
+  return bloc;
+}
+
+$("case-soins").addEventListener("change", (e) => {
+  donnees.rappelsSoins = e.target.checked;
+  enregistrer();
+});
 
 // ---------- Actions ----------
 
@@ -395,6 +575,12 @@ $("bouton-menu-historique").addEventListener("click", () => {
   fenetreMenu.close();
   ouvrirHistorique(plante);
   retourAuMenu($("fenetre-historique"), plante);
+});
+$("bouton-menu-soins").addEventListener("click", () => {
+  const plante = planteDuMenu;
+  fenetreMenu.close();
+  ouvrirSoins(plante);
+  retourAuMenu(fenetreSoins, plante);
 });
 $("bouton-menu-probleme").addEventListener("click", () => {
   fenetreMenu.close();
@@ -973,7 +1159,7 @@ formulaire.addEventListener("submit", (e) => {
     Object.assign(planteEnCours, valeurs);
     message(`${valeurs.nom} : modifiée ✓`);
   } else {
-    donnees.plantes.push({ id: crypto.randomUUID?.() ?? String(Date.now()), ...valeurs });
+    donnees.plantes.push({ id: crypto.randomUUID?.() ?? String(Date.now()), ajouteeLe: aujourdhui(), ...valeurs });
     message(`${valeurs.nom} : ajoutée ✓`);
   }
   enregistrer();
@@ -1057,7 +1243,8 @@ function telecharger(contenu, nomFichier, type) {
 $("bouton-agenda").addEventListener("click", () => {
   if (!donnees.plantes.length) return message("Ajoutez d'abord une plante.");
   const jours = previsions(donnees.plantes, aujourdhui(), donnees.hemisphere, 90, meteo());
-  telecharger(creerFichierAgenda(jours), "rappels-arrosage.ics", "text/calendar");
+  const soins = rappelsSoins() ? previsionsSoins(donnees.plantes, aujourdhui(), donnees.hemisphere, 90) : [];
+  telecharger(creerFichierAgenda(jours, soins), "rappels-arrosage.ics", "text/calendar");
   message("Fichier téléchargé : ouvrez-le pour l'ajouter à votre agenda.");
 });
 
@@ -1119,7 +1306,7 @@ $("fichier-importer").addEventListener("change", async (e) => {
   if (!(await confirmerImport(lu.plantes))) return message("Import annulé : vos plantes n'ont pas changé.");
 
   const avant = donnees;
-  donnees = { ...donnees, hemisphere: lu.hemisphere, plantes: lu.plantes, ville: lu.ville ?? donnees.ville };
+  donnees = { ...donnees, hemisphere: lu.hemisphere, plantes: lu.plantes, ville: lu.ville ?? donnees.ville, rappelsSoins: lu.rappelsSoins ?? donnees.rappelsSoins };
   enregistrer();
   majMeteo();
   message(`${pluriel(lu.plantes.length)} importée${lu.plantes.length > 1 ? "s" : ""} ✓`, () => { donnees = avant; enregistrer(); });
@@ -1136,6 +1323,9 @@ async function preparerNotifications() {
   const jours = previsions(donnees.plantes, aujourdhui(), donnees.hemisphere, 60, meteo());
   const cache = await caches.open("arrosage-rappels");
   await cache.put("rappels.json", new Response(JSON.stringify(Object.fromEntries(jours))));
+  // Engrais et rempotage, dans un fichier à part (le titre de la notification n'est pas le même).
+  const soins = rappelsSoins() ? previsionsSoins(donnees.plantes, aujourdhui(), donnees.hemisphere, 60) : [];
+  await cache.put("soins.json", new Response(JSON.stringify(Object.fromEntries(soins))));
 }
 
 function majEtatNotifications(texte) {
@@ -1180,10 +1370,12 @@ async function notifierSiBesoin() {
   const jour = aujourdhui();
   if (localStorage.getItem("arrosage-derniere-notif") === jour) return;
   const aFaire = planning(donnees.plantes, jour, donnees.hemisphere, meteo()).filter((e) => e.joursRestants <= 0);
-  if (!aFaire.length || document.visibilityState === "visible") return;
+  const soins = rappelsSoins() ? soinsAFaire(donnees.plantes, jour, donnees.hemisphere) : [];
+  if ((!aFaire.length && !soins.length) || document.visibilityState === "visible") return;
   localStorage.setItem("arrosage-derniere-notif", jour);
-  enregistrementSW.showNotification("Vos plantes ont soif 💧", {
-    body: aFaire.map((e) => e.plante.nom).join(", "),
+  const lignes = [aFaire.map((e) => e.plante.nom).join(", "), ...soins.map((e) => `${SOINS[e.soin].emoji} ${e.plante.nom} : ${SOINS[e.soin].nom.toLowerCase()}`)];
+  enregistrementSW.showNotification(aFaire.length ? "Vos plantes ont soif 💧" : "Vos plantes ont besoin de vous 🌱", {
+    body: lignes.filter(Boolean).join("\n"),
     icon: "icones/icone-192.png",
     tag: "arrosage",
   });
