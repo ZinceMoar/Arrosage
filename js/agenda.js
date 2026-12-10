@@ -4,7 +4,8 @@
 const nettoyer = (t) => t.replace(/[\;,]/g, (c) => "\\" + c).replace(/\n/g, " ");
 const compact = (texte) => texte.replaceAll("-", "");
 
-export function creerFichierAgenda(jours) {
+// « soins » : engrais et rempotage, [[date, ["Monstera : engrais", …]], …] (un événement à part).
+export function creerFichierAgenda(jours, soins = []) {
   const maintenant = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   const lignes = [
     "BEGIN:VCALENDAR",
@@ -13,21 +14,25 @@ export function creerFichierAgenda(jours) {
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
   ];
-  for (const [date, noms] of jours) {
+  const evenements = [
+    ...jours.map(([date, noms]) => ({ date, uid: "arrosage", titre: "💧 Arroser : " + noms.join(", "), texte: "Arroser : " + noms.join(", ") })),
+    ...soins.map(([date, textes]) => ({ date, uid: "soins", titre: "🌱 " + textes.join(", "), texte: textes.join(", ") })),
+  ];
+  for (const { date, uid, titre, texte } of evenements) {
     const lendemain = new Date(date + "T12:00:00");
     lendemain.setDate(lendemain.getDate() + 1);
     const fin = lendemain.toISOString().slice(0, 10);
     lignes.push(
       "BEGIN:VEVENT",
-      `UID:arrosage-${compact(date)}@arrosage`,
+      `UID:${uid}-${compact(date)}@arrosage`,
       `DTSTAMP:${maintenant}`,
       `DTSTART;VALUE=DATE:${compact(date)}`,
       `DTEND;VALUE=DATE:${compact(fin)}`,
-      `SUMMARY:${nettoyer("💧 Arroser : " + noms.join(", "))}`,
+      `SUMMARY:${nettoyer(titre)}`,
       "TRANSP:TRANSPARENT",
       "BEGIN:VALARM",
       "ACTION:DISPLAY",
-      `DESCRIPTION:${nettoyer("Arroser : " + noms.join(", "))}`,
+      `DESCRIPTION:${nettoyer(texte)}`,
       "TRIGGER:PT9H",
       "END:VALARM",
       "END:VEVENT",

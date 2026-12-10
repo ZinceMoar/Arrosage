@@ -20,11 +20,13 @@ export function creerExport(donnees) {
       exporteLe: new Date().toISOString(),
       hemisphere: donnees.hemisphere,
       ville: donnees.ville ?? null,
+      rappelsSoins: donnees.rappelsSoins !== false,
       plantes: donnees.plantes.map((p) => ({
         id: p.id, nom: p.nom, type: p.type, joursPerso: p.joursPerso ?? null, lieu: lieuDe(p), soleil: expositionDe(p),
         ...cultureDe(p), dernierArrosage: p.dernierArrosage, historique: historiqueDe(p),
         report: reportDe(p) ? p.report : null, repousses: Array.isArray(p.repousses) ? p.repousses : [],
         alerte: alerteDe(p) ? p.alerte : null,
+        ajouteeLe: p.ajouteeLe ?? null, engrais: p.engrais ?? null, rempotage: p.rempotage ?? null,
       })),
     },
     null,
@@ -94,11 +96,24 @@ function verifierPlante(p, numero, aujourdhui) {
     alerte = { probleme: a.probleme, depuis: dateValide(a.depuis) && a.depuis <= aujourdhui ? a.depuis : aujourdhui };
   }
 
+  // Engrais et rempotage : absents des anciennes sauvegardes (on part alors du plus ancien arrosage).
+  // Dates illisibles ou futures ignorées ; un « plus tard » ne vaut que pour le dernier soin noté.
+  const soin = (s) => {
+    if (!s || typeof s !== "object") return null;
+    const dernier = dateValide(s.dernier) && s.dernier <= aujourdhui ? s.dernier : null;
+    const r = s.report;
+    const report = r && typeof r === "object" && (r.de ?? null) === dernier && dateValide(r.au) && r.au <= ajouterJours(aujourdhui, 60)
+      ? { de: dernier, au: r.au } : null;
+    return dernier || report ? { dernier, report } : null;
+  };
+  const ajouteeLe = dateValide(p.ajouteeLe) && p.ajouteeLe <= aujourdhui ? p.ajouteeLe : null;
+
   const id = typeof p.id === "string" && p.id ? p.id : null;
-  return { id, nom, type: p.type, joursPerso, lieu, soleil, ...culture, dernierArrosage, historique, report, repousses: [...new Set(repousses)], alerte };
+  return { id, nom, type: p.type, joursPerso, lieu, soleil, ...culture, dernierArrosage, historique, report, repousses: [...new Set(repousses)], alerte,
+    ...(ajouteeLe ? { ajouteeLe } : {}), engrais: soin(p.engrais), rempotage: soin(p.rempotage) };
 }
 
-// Lit un fichier choisi par l'utilisateur. Renvoie { hemisphere, ville, plantes } ou lève une erreur
+// Lit un fichier choisi par l'utilisateur. Renvoie { hemisphere, ville, plantes, rappelsSoins } ou lève une erreur
 // dont le message explique le problème en français.
 export async function lireFichier(fichier, aujourdhui) {
   if (fichier.size > TAILLE_MAX) throw new FichierInvalide("Ce fichier est trop gros pour être une sauvegarde de plantes.");
@@ -132,7 +147,9 @@ export async function lireFichier(fichier, aujourdhui) {
   const hemisphere = contenu.hemisphere === "sud" ? "sud" : "nord";
   // Ville pour la météo (absente des anciennes sauvegardes : on garde alors celle du téléphone).
   const ville = villeValide(contenu.ville);
-  return { hemisphere, ville, plantes };
+  // Rappels d'engrais et de rempotage (absent des anciennes sauvegardes : on garde le réglage du téléphone).
+  const rappelsSoins = typeof contenu.rappelsSoins === "boolean" ? contenu.rappelsSoins : null;
+  return { hemisphere, ville, plantes, rappelsSoins };
 }
 
 export { FichierInvalide };
