@@ -47,7 +47,8 @@ function verifierPlante(p, numero, aujourdhui) {
   const ou = `Plante n° ${numero}`;
   if (!p || typeof p !== "object" || Array.isArray(p)) throw new FichierInvalide(`${ou} : contenu illisible.`);
 
-  const nom = typeof p.nom === "string" ? p.nom.trim().slice(0, 60) : "";
+  // Caractères invisibles (retours à la ligne, etc.) remplacés par des espaces : un nom tient sur une ligne.
+  const nom = typeof p.nom === "string" ? p.nom.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").trim().slice(0, 60) : "";
   if (!nom) throw new FichierInvalide(`${ou} : le nom est manquant.`);
 
   if (!TYPES_DE_PLANTES.some((t) => t.id === p.type)) {

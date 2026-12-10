@@ -1,7 +1,9 @@
 // Crée un fichier d'agenda (.ics) lisible par Google Agenda, Calendrier d'Apple, Outlook…
 // Un événement par jour d'arrosage, avec une alarme à 9 h.
 
-const nettoyer = (t) => t.replace(/[\;,]/g, (c) => "\\" + c).replace(/\n/g, " ");
+// Protège les caractères spéciaux du format agenda, et met tout sur une ligne
+// (un nom ne doit jamais pouvoir ajouter des lignes au fichier).
+const nettoyer = (t) => t.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/[\\;,]/g, (c) => "\\" + c);
 const compact = (texte) => texte.replaceAll("-", "");
 
 // « soins » : engrais et rempotage, [[date, ["Monstera : engrais", …]], …] (un événement à part).
